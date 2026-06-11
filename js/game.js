@@ -227,6 +227,7 @@ function calc() {
   goldMult *= (1 + 0.05 * decree) * (1 + 0.05 * bUp('mint_standard'));
   goldMult *= 1 + DISTRICT_GOLD_BONUS * (state.districts.length - 1);
   goldMult *= 1 + E.gold / 100;
+  if (state.spire && state.spire.crowned) goldMult *= 2; // Crown of the Silver Spire — forever
   /* era gates & era prosperity nodes */
   if (hasTree('era2')) goldMult *= 1.25;
   if (hasTree('era3')) goldMult *= 1.5;
@@ -761,6 +762,8 @@ function ascend() {
     portal: { ...(state.portal || {}), stage: 0, cards: [], deadUntil: {}, team: [], flaskArmed: false },
     /* Tower of Doom: floors reset, lifetime best kept */
     tower: { ...(state.tower || {}), floor: 0 },
+    /* Silver Spire: NOTHING resets — the climb (and the Crown) are forever */
+    spire: state.spire,
   };
   state = ensureShape({ ...defaultRunState(), ...keep });
   applyTreeStarts();

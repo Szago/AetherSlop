@@ -648,6 +648,41 @@ const SPRITES = {
     ],
   },
 
+  /* the Silver Spire — twin angelic towers, white marble & gold */
+  spire: {
+    pal: { w: '#f2f4fa', s: '#c7cede', S: '#8e98b8', g: '#ffd23e', G: '#b9982f', b: '#9fd4ff', e: '#3f7d2e' },
+    rows: [
+      '...g........g...',
+      '...w........w...',
+      '..sws......sws..',
+      '..www......www..',
+      '..wbw......wbw..',
+      '..www......www..',
+      '..wsw..gg..wsw..',
+      '..www.wwww.www..',
+      '..wbw.wbbw.wbw..',
+      '..www.wbbw.www..',
+      '..wswwwwwwwwsw..',
+      '..wwwwsbbswwww..',
+      '..wbwwwbbwwwbw..',
+      '..wwwSwbbwSwww..',
+      '.SwwwSwwwwSwwwS.',
+      'eeeeeeeeeeeeeeee',
+    ],
+  },
+
+  crown: {
+    pal: { g: '#ffd23e', G: '#b9982f', r: '#e04848', b: '#5fd9ff' },
+    rows: [
+      'g...g...g',
+      'gg..g..gg',
+      'gGgggggGg',
+      'ggrgbgrgg',
+      'ggggggggg',
+      'GGGGGGGGG',
+    ],
+  },
+
   pennant: {
     pal: { p: '#4a2f17', y: '#ffd23e', Y: '#fff0a0' },
     rows: [

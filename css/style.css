@@ -1385,6 +1385,112 @@ body.night #cycle-chip { color: #9fb4d8; }
 }
 #tower-result.hidden { display: none; }
 
+/* ============================================================
+   THE SILVER SPIRE — slingshot climb
+   ============================================================ */
+
+#spire-gate {
+  position: absolute;
+  transform: translate(-50%, -85%);
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 250;
+}
+#spire-gate canvas {
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(190, 215, 255, 0.95));
+  animation: spirepulse 2.2s infinite alternate ease-in-out;
+}
+#spire-gate:hover canvas { filter: drop-shadow(0 0 12px rgba(235, 245, 255, 1)) brightness(1.2); }
+@keyframes spirepulse {
+  from { filter: drop-shadow(0 0 4px rgba(190, 215, 255, 0.6)); }
+  to { filter: drop-shadow(0 0 11px rgba(210, 230, 255, 1)); }
+}
+
+.spire-box { border-color: #c7cede; }
+#sp-hud {
+  display: flex; gap: 18px; align-items: center;
+  padding: 8px 14px;
+  font-size: 8px; color: var(--dim);
+  border-bottom: 2px solid #3a4668;
+  background: #141a2c;
+}
+#sp-alt { color: #9fd4ff; }
+#sp-best { color: var(--gold); }
+#sp-total { color: var(--dim); }
+#sp-status b { color: var(--gold); }
+#sp-hint { margin-left: auto; font-size: 7px; }
+
+#sp-view {
+  position: relative;
+  flex: 1 1 auto; min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  background: #0b0e1c;
+  display: flex; justify-content: center;
+}
+#sp-view:active { cursor: grabbing; }
+#sp-world {
+  position: relative;
+  flex: 0 0 auto;
+  will-change: transform;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 3px, transparent 3px 220px),
+    linear-gradient(to bottom,
+      #fdf6dd 0%, #e8e3f5 4%, #aebcf0 12%, #7e8fd8 25%,
+      #5a64ad 42%, #3d4380 60%, #2a2c58 78%, #1b1b38 92%, #141228 100%);
+  box-shadow: inset 14px 0 22px -10px rgba(220, 230, 255, 0.25), inset -14px 0 22px -10px rgba(220, 230, 255, 0.25);
+}
+.sp-plat {
+  position: absolute;
+  height: 12px;
+  background: linear-gradient(to bottom, #f2f4fa 0%, #c7cede 45%, #8e98b8 100%);
+  border: 2px solid #6e7898;
+  border-top-color: #fff;
+  box-shadow: 0 3px 0 rgba(10, 10, 30, 0.45);
+}
+#sp-player {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  z-index: 10;
+  pointer-events: none;
+}
+#sp-player canvas { display: block; filter: drop-shadow(0 0 5px rgba(255, 230, 150, 0.7)); }
+#sp-arrow {
+  position: absolute;
+  height: 4px;
+  background: linear-gradient(to right, rgba(255, 210, 62, 0.25), #ffd23e 85%, #fff);
+  border-radius: 2px;
+  transform-origin: left center;
+  z-index: 11;
+  pointer-events: none;
+}
+#sp-arrow::after {
+  content: '';
+  position: absolute; right: -5px; top: -4px;
+  border: 6px solid transparent;
+  border-left: 8px solid #fff;
+}
+#sp-crown {
+  position: absolute;
+  z-index: 5;
+}
+#sp-crown canvas {
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 62, 0.95));
+  animation: chestglow 0.9s infinite alternate;
+}
+#sp-crown.claimed canvas { filter: grayscale(0.6) brightness(0.8); animation: none; }
+#sp-win {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; text-align: center;
+  background: rgba(12, 9, 20, 0.82);
+  z-index: 50;
+}
+#sp-win.hidden { display: none; }
+
 /* small screens: stack panels */
 @media (max-width: 1000px) {
   body { overflow: auto; }
