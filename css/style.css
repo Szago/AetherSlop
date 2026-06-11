@@ -1246,6 +1246,134 @@ body.night #cycle-chip { color: #9fb4d8; }
 .pc-card .pc-nm { font-size: 9px; color: var(--gold); margin-bottom: 8px; }
 .pc-card .pc-ds { font-size: 7px; color: var(--text); line-height: 1.9; }
 
+/* ============================================================
+   THE TOWER OF DOOM — rhythm boss gauntlet
+   ============================================================ */
+
+#tower-gate {
+  position: absolute;
+  transform: translate(-50%, -85%);
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 250;
+}
+#tower-gate canvas {
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(224, 72, 60, 0.9));
+  animation: towerpulse 1.8s infinite alternate ease-in-out;
+}
+#tower-gate:hover canvas { filter: drop-shadow(0 0 12px rgba(255, 120, 100, 1)) brightness(1.25); }
+@keyframes towerpulse {
+  from { filter: drop-shadow(0 0 4px rgba(224, 72, 60, 0.55)); }
+  to { filter: drop-shadow(0 0 11px rgba(224, 72, 60, 1)); }
+}
+
+.tower-box { border-color: var(--hp); }
+#tower-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 25%, #3a1620 0%, #1c0f1c 55%, #0c0914 100%);
+}
+#tower-body > div { flex: 1 1 auto; min-height: 0; }
+#close-tower {
+  background: none; border: 2px solid var(--border);
+  color: var(--text); font-family: inherit; font-size: 10px;
+  padding: 4px 8px; cursor: pointer;
+}
+#tower-lobby { padding: 12px 16px; overflow-y: auto; }
+.tw-head { color: #ff8a7a !important; border-bottom-color: #6b3a4a !important; }
+.tw-bosscard {
+  display: flex; gap: 16px; align-items: center;
+  background: #2a1420; border: 2px solid #6b3a4a; padding: 10px 14px; margin-bottom: 10px;
+}
+.tw-bossinfo { font-size: 9px; color: var(--text); line-height: 2; }
+.tw-bossinfo b { color: var(--hp); }
+.tw-bossinfo .dim2 { color: var(--dim); font-size: 7px; }
+#tw-start {
+  background: #401016; border: 3px solid var(--hp); color: #ffb0a0;
+  font-family: inherit; font-size: 11px; padding: 12px 26px; cursor: pointer;
+}
+#tw-start:hover { background: #5a1820; box-shadow: 0 0 12px rgba(224, 72, 72, 0.5); }
+#tw-start:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+/* play screen */
+#tower-play { display: flex; flex-direction: column; }
+#tower-play.hidden { display: none; }
+#tw-bosshud, #tw-herohud {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 16px;
+}
+#tw-bosshud { border-bottom: 2px solid #4a2230; }
+#tw-herohud { border-top: 2px solid #4a2230; }
+.tw-hudcol { flex: 1 1 auto; }
+.tw-hudname { font-size: 8px; color: var(--text); margin-bottom: 4px; }
+.tw-bar {
+  position: relative; height: 14px;
+  background: #150a12; border: 2px solid #000;
+}
+.tw-bar > div { height: 100%; width: 100%; transition: width 0.1s linear; }
+.tw-bosshp > div { background: linear-gradient(to bottom, #e86a4a, #8d1f1f); }
+.tw-herohp > div { background: linear-gradient(to bottom, #6fdb5a, #2f8f22); }
+.tw-bar > span {
+  position: absolute; inset: 0; text-align: center;
+  font-size: 7px; line-height: 12px; color: #fff; text-shadow: 1px 1px 0 #000;
+}
+.tw-hudstats { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+#tw-combo { font-size: 13px; color: var(--gold); text-shadow: 0 0 8px rgba(255, 210, 62, 0.5); }
+#tw-acc { font-size: 8px; color: var(--dim); }
+
+#tw-field {
+  position: relative;
+  flex: 1 1 auto; min-height: 0;
+  margin: 8px 16px;
+  cursor: crosshair;
+  user-select: none;
+  border: 2px solid #4a2230;
+  background:
+    repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 6 - 1px), rgba(224, 72, 72, 0.07) calc(100% / 6 - 1px), rgba(224, 72, 72, 0.07) calc(100% / 6)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(100% / 4 - 1px), rgba(224, 72, 72, 0.07) calc(100% / 4 - 1px), rgba(224, 72, 72, 0.07) calc(100% / 4)),
+    radial-gradient(circle at 50% 50%, #241018 0%, #150a12 100%);
+}
+#tw-field.hurt { box-shadow: inset 0 0 40px rgba(224, 72, 72, 0.7); }
+
+.tw-note { position: absolute; transform: translate(-50%, -50%); z-index: 3; }
+.tw-sq {
+  position: relative;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(135deg, #ffd23e 0%, #e07b39 55%, #a03818 100%);
+  border: 3px solid #fff0a0;
+  box-shadow: 0 0 12px rgba(255, 180, 60, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.tw-sq:hover { border-color: #fff; }
+.tw-ring {
+  position: absolute; left: 0; top: 0;
+  transform: translate(-50%, -50%) scale(2.5);
+  border: 2px solid #fff;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.tw-judge {
+  position: absolute;
+  transform: translate(-50%, -120%);
+  font-size: 9px; text-shadow: 1px 1px 0 #000;
+  pointer-events: none; white-space: nowrap; z-index: 5;
+  animation: twjudge 0.65s ease-out forwards;
+}
+@keyframes twjudge { to { transform: translate(-50%, -220%); opacity: 0; } }
+.tw-judge.perfect { color: var(--gold); font-size: 11px; }
+.tw-judge.great { color: #7fd86b; }
+.tw-judge.ok { color: #5fd9ff; }
+.tw-judge.miss { color: var(--hp); font-size: 11px; }
+
+#tower-result {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 20px; text-align: center;
+}
+#tower-result.hidden { display: none; }
+
 /* small screens: stack panels */
 @media (max-width: 1000px) {
   body { overflow: auto; }

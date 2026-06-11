@@ -626,6 +626,28 @@ const SPRITES = {
     ],
   },
 
+  tower: {
+    pal: { k: '#1c1622', K: '#332842', s: '#4a3a5b', r: '#ff4a3c', R: '#8d1f1f', y: '#ffd23e', g: '#3f7d2e' },
+    rows: [
+      '.......r........',
+      '.......rr.......',
+      '.......k........',
+      '....KkKkKkK.....',
+      '....KKKKKKK.....',
+      '.....kKKKk......',
+      '.....KsKsK......',
+      '.....KrrrK......',
+      '.....KrRrK......',
+      '.....KsKsK......',
+      '.....kKKKk......',
+      '....KKkKkKK.....',
+      '....KKKKKKK.....',
+      '...kKKsKsKKk....',
+      '...KKKKKKKKK....',
+      'gggggggggggggggg',
+    ],
+  },
+
   pennant: {
     pal: { p: '#4a2f17', y: '#ffd23e', Y: '#fff0a0' },
     rows: [

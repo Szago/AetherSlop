@@ -759,6 +759,8 @@ function ascend() {
     /* Rift Portal: stages, cards and deaths reset — permanent
        upgrades (elixirs, satchel slots) and supplies are kept */
     portal: { ...(state.portal || {}), stage: 0, cards: [], deadUntil: {}, team: [], flaskArmed: false },
+    /* Tower of Doom: floors reset, lifetime best kept */
+    tower: { ...(state.tower || {}), floor: 0 },
   };
   state = ensureShape({ ...defaultRunState(), ...keep });
   applyTreeStarts();
