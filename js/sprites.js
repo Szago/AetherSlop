@@ -605,6 +605,27 @@ const SPRITES = {
     ],
   },
 
+  portal: {
+    pal: { s: '#8d939c', S: '#5d626b', r: '#cab8d8', p: '#a85ccc', P: '#7d4ea0', m: '#e6ccff', k: '#2a1640', K: '#180b2c' },
+    rows: [
+      '.....rssssr.....',
+      '...ssSSssSSss...',
+      '..sSppppppppSs..',
+      '..sPpPPkkPPpPs..',
+      '.sSpPkKmmKkPpSs.',
+      '.sSpPKmppmKPpSs.',
+      '.sSpPkmpKpmkPpS.',
+      '.sSpPkmpKpmkPpS.',
+      '.sSpPKmppmKPpSs.',
+      '.sSpPkKmmKkPpSs.',
+      '..sPpPPkkPPpPs..',
+      '..sSpp....ppSs..',
+      '..sS........Ss..',
+      '.sSS........SSs.',
+      '.sSs........sSs.',
+    ],
+  },
+
   pennant: {
     pal: { p: '#4a2f17', y: '#ffd23e', Y: '#fff0a0' },
     rows: [

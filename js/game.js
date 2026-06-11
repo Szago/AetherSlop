@@ -66,7 +66,9 @@ function ensureShape(s) {
   if (!s.equip) s.equip = eq;
   for (const u of UNITS) {
     if (!Array.isArray(s.equip[u.id])) s.equip[u.id] = eq[u.id];
-    while (s.equip[u.id].length < u.slots) s.equip[u.id].push(null);
+    /* Satchel Charms from the Rift Portal grant permanent extra slots */
+    const slotPlus = (s.portal && s.portal.slotPlus && s.portal.slotPlus[u.id]) || 0;
+    while (s.equip[u.id].length < u.slots + Math.min(2, slotPlus)) s.equip[u.id].push(null);
   }
   if (!s.unitUp) s.unitUp = {};
   if (!s.bUp) s.bUp = {};
@@ -159,8 +161,10 @@ function itemName(t, tier, a) {
 }
 
 /* a unit's items only work if the unit actually exists.
-   The Hero is always active — he IS you. */
+   The Hero is always active — he IS you.
+   Units slain in the Rift Portal count as gone until they recover. */
 function unitActive(uid) {
+  if (typeof portalUnitDead === 'function' && portalUnitDead(uid)) return false;
   if (uid === 'hero') return true;
   const u = UNITS.find(x => x.id === uid);
   return u ? state[u.statKey] > 0 : false;
@@ -190,7 +194,8 @@ function calc() {
   // HERO LEADERSHIP AURA: items worn by the hero inspire the whole city
   const auraFactor = HERO_AURA_FACTOR * (hasTree('war9') ? 1.5 : 1); // Heroic Saga
   let heroAura = 0;
-  for (const it of state.equip.hero) if (it) heroAura += effItemValue(it.t, it.tier) * auraFactor;
+  if (unitActive('hero')) // a Rift-slain hero inspires nobody
+    for (const it of state.equip.hero) if (it) heroAura += effItemValue(it.t, it.tier) * auraFactor;
   c.heroAura = heroAura;
   const auraMult = 1 + heroAura / 100;
   c.enemyHpMult = Math.max(0.6, 1 - heroAura / 200); // enemies spawn weaker, cap -40%
@@ -360,6 +365,17 @@ function calc() {
   if (hasTree('war3')) wallDps *= 1.5;
   wallDps *= allUnit;
 
+  /* units slain in the Rift fight for nothing until they recover */
+  if (typeof portalUnitDead === 'function') {
+    if (portalUnitDead('archer')) archerDps = 0;
+    if (portalUnitDead('mage')) mageDps = 0;
+    if (portalUnitDead('turret')) turretDps = 0;
+    if (portalUnitDead('cleric')) clericDps = 0;
+    if (portalUnitDead('golem')) golemDps = 0;
+    if (portalUnitDead('dragon')) dragonDps = 0;
+    if (portalUnitDead('walls')) wallDps = 0;
+  }
+
   c.archerDps = archerDps;
   c.mageDps = mageDps;
   c.turretDps = turretDps;
@@ -379,6 +395,7 @@ function calc() {
   click *= (1 + E.click / 100) * allUnit;
   if (hasSkill('meteor')) click += c.dps * 0.10;
   if (hasTree('war12')) click += c.dps * 0.25;         // Avatar of War
+  if (typeof portalUnitDead === 'function' && portalUnitDead('hero')) click = 1; // slain hero: feeble pokes only
   c.click = click;
   c.critChance = Math.min(0.5, 0.02 * uUp('crit'));
 
@@ -739,6 +756,9 @@ function ascend() {
     sigils: state.sigils, sigilsEver: state.sigilsEver, ascensions: state.ascensions,
     tree: state.tree, inv: state.inv, equip: state.equip, stats: state.stats,
     buyAmount: state.buyAmount, lastSave: Date.now(),
+    /* Rift Portal: stages, cards and deaths reset — permanent
+       upgrades (elixirs, satchel slots) and supplies are kept */
+    portal: { ...(state.portal || {}), stage: 0, cards: [], deadUntil: {}, team: [], flaskArmed: false },
   };
   state = ensureShape({ ...defaultRunState(), ...keep });
   applyTreeStarts();
