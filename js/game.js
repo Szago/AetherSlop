@@ -158,9 +158,18 @@ function itemName(t, tier, a) {
   return ITEMS[t].name + ' ' + tierName(tier) + (a ? ' of ' + AFFIX_NAMES[a] : '');
 }
 
+/* a unit's items only work if the unit actually exists.
+   The Hero is always active — he IS you. */
+function unitActive(uid) {
+  if (uid === 'hero') return true;
+  const u = UNITS.find(x => x.id === uid);
+  return u ? state[u.statKey] > 0 : false;
+}
+
 function equipBonus() {
   const E = { click: 0, archer: 0, mage: 0, turret: 0, cleric: 0, golem: 0, dragon: 0, bounty: 0, gold: 0, res: 0, mana: 0, luck: 0, boss: 0 };
   for (const uid in state.equip) {
+    if (!unitActive(uid)) continue; // unrecruited units give nothing
     for (const it of state.equip[uid]) {
       if (!it) continue;
       E[ITEMS[it.t].eff] += effItemValue(it.t, it.tier);
@@ -509,7 +518,7 @@ function buyBuildingOne(id) {
   pay(cost);
   state.buildings[id] = bCount(id) + 1;
   renderCity();
-  rebuildDetail();
+  invDirty = true; // counts/costs update live — no panel rebuild (no flicker)
 }
 
 function buyBuildingUpgrade(bid, upId) {
@@ -522,7 +531,7 @@ function buyBuildingUpgrade(bid, upId) {
   state.bUp[upId] = lvl + 1;
   toast(up.name + ' Lv.' + state.bUp[upId] + '!');
   if (state.bUp[upId] >= up.max) renderCity(); // maybe earn the golden pennant
-  rebuildDetail();
+  invDirty = true; // live updaters handle the rest — no panel rebuild
 }
 
 function buyUnitMain(unitId) {
@@ -533,7 +542,7 @@ function buyUnitMain(unitId) {
   pay(cost);
   state[u.statKey]++;
   if (typeof ambientRebuild === 'function') ambientRebuild(); // patrols reflect the army
-  rebuildDetail();
+  invDirty = true;
 }
 
 function buyUnitSub(unitId, subId) {
@@ -546,7 +555,7 @@ function buyUnitSub(unitId, subId) {
   pay(cost);
   if (sub.statKey) state[sub.statKey]++;
   else state.unitUp[sub.id] = lvl + 1;
-  rebuildDetail();
+  invDirty = true;
 }
 
 function buySkill(id) {
@@ -558,7 +567,7 @@ function buySkill(id) {
   pay(cost);
   state.skills[id] = true;
   toast('Skill learned: ' + s.name + '!');
-  rebuildDetail();
+  invDirty = true; // skill row flips to LEARNED via its live updater
 }
 
 /* ---------------- items & inventory ---------------- */
@@ -1025,27 +1034,39 @@ function setRightTab(tab) {
   syncRightPanel();
 }
 
+let savedListScroll = 0; // shop/bag scroll position, restored on BACK
+
 function openUnit(id) {
+  if (!currentDetail) savedListScroll = $('right-body').scrollTop;
   currentDetail = { kind: 'unit', id };
   picker = null;
   syncRightPanel();
+  $('right-body').scrollTop = 0;
 }
 
 function openBuilding(id) {
+  if (!currentDetail) savedListScroll = $('right-body').scrollTop;
   currentDetail = { kind: 'building', id };
   picker = null;
   syncRightPanel();
+  $('right-body').scrollTop = 0;
 }
 
 function closeDetail() {
   currentDetail = null;
   picker = null;
   syncRightPanel();
+  $('right-body').scrollTop = savedListScroll;
 }
 
+/* structural rebuild (equip slots, picker, district status...) — keeps scroll.
+   Plain number changes don't need this: live updaters handle them. */
 function rebuildDetail() {
   invDirty = true;
+  const rb = $('right-body');
+  const st = rb.scrollTop;
   syncRightPanel();
+  rb.scrollTop = st;
 }
 
 function syncRightPanel() {
@@ -1218,6 +1239,12 @@ function buildUnitDetail(unitId) {
 
   // equipment
   sectionTitle(box, 'EQUIPMENT');
+  if (!unitActive(u.id)) {
+    const warn = document.createElement('div');
+    warn.className = 'detail-note inactive-warn';
+    warn.textContent = 'This unit is not recruited yet — equipped items give NO bonuses until you have at least 1!';
+    box.appendChild(warn);
+  }
   if (u.id === 'hero') {
     const auraNote = document.createElement('div');
     auraNote.className = 'detail-note';
@@ -1244,7 +1271,12 @@ function buildUnitDetail(unitId) {
     } else {
       slot.textContent = '+';
       slot.title = 'Empty slot — click to equip';
-      slot.onclick = () => { picker = { unitId: u.id, slot: i }; syncRightPanel(); };
+      slot.onclick = () => {
+        picker = { unitId: u.id, slot: i };
+        syncRightPanel();
+        const rb = $('right-body');
+        rb.scrollTop = rb.scrollHeight; // picker lives at the bottom
+      };
     }
     slotsEl.appendChild(slot);
   });
@@ -1393,6 +1425,8 @@ function forgeAll() {
 }
 
 function renderBag() {
+  const rb = $('right-body');
+  const keepScroll = rb.scrollTop;
   const list = $('inv-list');
   list.innerHTML = '';
 
@@ -1425,6 +1459,7 @@ function renderBag() {
       'Combine 2 identical items to forge a stronger tier (x' + ITEM_TIER_MULT + ' stats). Equip them from a unit\'s panel.';
     list.appendChild(empty);
     invDirty = false;
+    rb.scrollTop = keepScroll;
     return;
   }
 
@@ -1455,6 +1490,7 @@ function renderBag() {
     list.appendChild(row);
   }
   invDirty = false;
+  rb.scrollTop = keepScroll;
 }
 
 /* ---------------- UI: shop list ---------------- */
@@ -1479,6 +1515,7 @@ function buildShop() {
       '<div class="buy-top"><span class="buy-name">' + b.name + '</span><span class="buy-owned"></span></div>' +
       '<div class="buy-line buy-each"></div>' +
       '<div class="buy-line buy-total"></div>' +
+      '<div class="buy-line buy-shareline"></div>' +
       (b.special ? '<div class="buy-line buy-special">' + b.special + '</div>' : '') +
       '<div class="buy-cost"></div>';
 
@@ -1499,6 +1536,7 @@ function buildShop() {
       ownedEl: body.querySelector('.buy-owned'),
       eachEl: body.querySelector('.buy-each'),
       totalEl: body.querySelector('.buy-total'),
+      shareEl: body.querySelector('.buy-shareline'),
       costEl: body.querySelector('.buy-cost'),
       cache: {},
     };
@@ -1539,6 +1577,7 @@ function refreshShop() {
       setText(ui, 'owned', ui.ownedEl, '');
       setText(ui, 'each', ui.eachEl, '? ? ?');
       setText(ui, 'total', ui.totalEl, '');
+      setText(ui, 'share', ui.shareEl, '');
       setHtml(ui, 'cost', ui.costEl, 'Earn more gold to reveal');
       continue;
     }
@@ -1562,10 +1601,16 @@ function refreshShop() {
 
     const totalTxt = owned > 0 ? Object.entries(b.prod).map(([res, a]) => {
       const each = a * ((C.prodMult && C.prodMult[b.id]) || 1) * ((C.prodFactors && C.prodFactors[res]) || 1);
-      const share = C.prod[res] > 0 ? (each * owned / C.prod[res] * 100) : 0;
-      return '+' + fmt(each * owned) + ' ' + RES_META[res].name + '/s (' + share.toFixed(1) + '% of ' + RES_META[res].name + ')';
+      return '+' + fmt(each * owned) + ' ' + RES_META[res].name + '/s';
     }).join(' • ') : '—';
     setText(ui, 'total', ui.totalEl, 'Total: ' + totalTxt);
+
+    const shareTxt = owned > 0 ? Object.entries(b.prod).map(([res, a]) => {
+      const each = a * ((C.prodMult && C.prodMult[b.id]) || 1) * ((C.prodFactors && C.prodFactors[res]) || 1);
+      const share = C.prod[res] > 0 ? (each * owned / C.prod[res] * 100) : 0;
+      return share.toFixed(1) + '% of ' + RES_META[res].name + ' production';
+    }).join(' • ') : '';
+    setText(ui, 'share', ui.shareEl, shareTxt);
 
     setHtml(ui, 'cost', ui.costEl, 'Buy x' + amt + ': ' + costHtml(cost) +
       (districtOk ? '' : ' <span class="lock-note">needs ' + DISTRICT_NAMES[BUILDING_DISTRICT[b.id]] + '</span>'));
@@ -1682,9 +1727,11 @@ function buyDistrict(key) {
 }
 
 function openDistrict(key) {
+  if (!currentDetail) savedListScroll = $('right-body').scrollTop;
   currentDetail = { kind: 'district', id: key };
   picker = null;
   syncRightPanel();
+  $('right-body').scrollTop = 0;
 }
 
 function buildDistrictDetail(key) {
