@@ -197,6 +197,47 @@ canvas.pix, canvas { image-rendering: pixelated; }
 .buy-row.locked { opacity: 0.4; }
 .buy-row:not(:disabled):active { transform: translateY(2px); }
 
+/* CLICK FIX: non-interactive children must not be event targets —
+   their per-tick DOM refresh would otherwise swallow in-flight clicks */
+.buy-row .buy-body, .buy-row .buy-icon,
+.skill-row > span,
+.unit-card .uc-body, .unit-card .uc-portrait,
+.inv-row .buy-body, .inv-row > canvas,
+.slot canvas, .slot .slot-tier,
+.node > span { pointer-events: none; }
+
+.buy-row.tall .buy-line {
+  font-size: 7px;
+  color: var(--dim);
+  margin-top: 3px;
+  line-height: 1.6;
+}
+.buy-row.tall .buy-special { color: var(--mana); }
+
+#shop-filters {
+  display: flex;
+  gap: 4px;
+  padding: 6px 10px 2px;
+}
+.filter-btn {
+  flex: 1;
+  background: var(--panel2);
+  border: 2px solid var(--border);
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 7px;
+  padding: 5px 2px;
+  cursor: pointer;
+}
+.filter-btn.active { border-color: var(--gold); color: var(--gold); }
+
+.bag-actions {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px 4px;
+}
+.uc-share { color: var(--mana); font-size: 7px; margin-top: 2px; }
+
 .buy-icon { flex: 0 0 auto; background: #0c0914; border: 2px solid var(--border); padding: 2px; }
 
 .buy-body { flex: 1 1 auto; min-width: 0; }
@@ -530,8 +571,9 @@ body.night #cycle-chip { color: #9fb4d8; }
   background: var(--panel);
   border: 4px solid var(--gold);
   box-shadow: 0 8px 0 #0c0914;
-  width: min(860px, 94vw);
-  max-height: 90vh;
+  width: min(1100px, 96vw);
+  height: 92vh;
+  max-height: 92vh;
   display: flex;
   flex-direction: column;
 }
@@ -559,37 +601,100 @@ body.night #cycle-chip { color: #9fb4d8; }
 }
 .modal-sub b { color: var(--gold); }
 
-#tree-branches {
-  display: block;
-  padding: 12px;
-  overflow-y: auto;
+/* ---- solar-system tree ---- */
+#tree-map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 420px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%, #221a38 0%, #150f24 60%, #0c0914 100%);
+  cursor: grab;
+  touch-action: none;
 }
+#tree-map:active { cursor: grabbing; }
 
-.era-head {
-  text-align: center;
-  font-size: 11px;
-  color: var(--dim);
+#tree-world {
+  position: absolute;
+  top: 0; left: 0;
+  will-change: transform;
+}
+#tree-edges { position: absolute; top: 0; left: 0; }
+
+.era-ring {
+  position: absolute;
+  border: 3px dashed rgba(95, 217, 255, 0.25);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.era-ring.unlocked { border-color: rgba(255, 210, 62, 0.4); }
+
+.era-ring-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
   letter-spacing: 2px;
-  padding: 14px 0 8px;
-  border-top: 2px dashed var(--border);
-  margin-top: 10px;
+  color: rgba(95, 217, 255, 0.5);
+  pointer-events: none;
+  white-space: nowrap;
 }
-.era-head.unlocked { color: var(--gold); }
-.era-head:first-child { border-top: none; margin-top: 0; }
+.era-ring-label.unlocked { color: rgba(255, 210, 62, 0.7); }
 
-.gate-node {
-  width: 100%;
-  border-color: var(--mana) !important;
-  margin-bottom: 10px;
+.branch-ray-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  pointer-events: none;
+  white-space: nowrap;
 }
-.gate-node.owned { border-color: var(--gold) !important; }
 
-.era-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+.tree-center {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  background: #3a2a10;
+  border: 4px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 9px;
+  color: var(--gold);
+  box-shadow: 0 0 24px rgba(255, 210, 62, 0.4);
+  pointer-events: none;
 }
-.era-grid.sealed { opacity: 0.55; }
+
+.node.snode {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 132px;
+  margin: 0;
+  padding: 6px;
+  text-align: center;
+}
+.node.snode::after { display: none; }
+.node.snode .node-name { font-size: 8px; }
+.node.snode .node-cost { font-size: 7px; display: block; margin-top: 4px; }
+.node.snode.gate-node {
+  width: 150px;
+  border-color: var(--mana);
+  border-radius: 10px;
+}
+.node.snode.gate-node.owned { border-color: var(--gold); }
+
+#node-info {
+  margin-top: 8px;
+  padding: 6px 8px;
+  background: #181226;
+  border: 2px solid var(--border);
+  color: var(--text);
+  font-size: 8px;
+  line-height: 1.7;
+  min-height: 30px;
+}
 
 .branch-title {
   text-align: center;
