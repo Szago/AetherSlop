@@ -23,12 +23,15 @@ const TW_MISS_HP = 0.12;               // a miss costs 12% of the hero's max HP
 const TW_TRIPLE_CHANCE = 0.15;         // chance a step becomes a 3-note burst
 const TW_NOTES_TO_KILL = 35;           // ~notes of GREAT damage to fell floor-1 boss
 
-/* per-floor difficulty: each boss is VERY slightly meaner */
+/* per-floor difficulty: each boss is VERY slightly meaner.
+   size: big & clustered early; spacing: the note grid SPREADS out
+   each floor (more cursor travel), starting at half pitch. */
 function towerParams(floorN) {
   return {
-    bpm: Math.min(220, 88 + 2.5 * (floorN - 1)),
-    approach: Math.max(0.45, 1.5 - 0.022 * (floorN - 1)),
-    size: Math.max(26, 64 - 1.1 * (floorN - 1)),
+    bpm: Math.min(220, 88 + 3 * (floorN - 1)),
+    approach: Math.max(0.45, 1.5 - 0.026 * (floorN - 1)),
+    size: Math.max(36, 116 - 2.4 * (floorN - 1)),
+    spacing: Math.min(1, 0.5 + 0.03 * (floorN - 1)),
   };
 }
 
@@ -118,6 +121,7 @@ function renderTowerLobby() {
     '<div class="pl-pot" title="Squares spawn on this beat — no music, pure rhythm.">♩ TEMPO: <b>' + par.bpm.toFixed(0) + ' BPM</b></div>' +
     '<div class="pl-pot" title="How long the approach ring takes to close. Lower = faster.">◎ APPROACH: <b>' + par.approach.toFixed(2) + 's</b></div>' +
     '<div class="pl-pot" title="Hit square size. Shrinks each floor.">□ SIZE: <b>' + par.size.toFixed(0) + 'px</b></div>' +
+    '<div class="pl-pot" title="How far apart the squares sit on the grid. Spreads out each floor.">↔ SPREAD: <b>' + (par.spacing * 100).toFixed(0) + '%</b></div>' +
     '<div class="pl-pot" title="Your hero\'s health. Each miss costs ' + (TW_MISS_HP * 100).toFixed(0) + '% of it.">❤ HERO HP: <b>' + fmt(heroHp) + '</b></div>';
   secB.appendChild(chips);
   box.appendChild(secB);
@@ -126,10 +130,11 @@ function renderTowerLobby() {
   secH.className = 'pl-section';
   secH.innerHTML = '<div class="pl-head tw-head">HOW TO FIGHT</div>' +
     '<div class="pl-note" style="text-align:left">' +
-    'Squares appear in lines across the grid, sometimes in quick TRIPLES. ' +
-    'Click each one (LEFT MOUSE, or hover + <b>Z</b>/<b>X</b>) exactly when its ring closes.<br>' +
+    'Squares flow in straight lines from the previous square — along a row, a column or a diagonal — ' +
+    'sometimes in quick TRIPLES. Click each one (LEFT MOUSE, or hover + <b>Z</b>/<b>X</b>) exactly when its ring closes.<br>' +
     'PERFECT = x' + TW_DMG_MULT.perfect + ' damage · GREAT = x' + TW_DMG_MULT.great + ' · OK = x' + TW_DMG_MULT.ok +
-    ' · MISS = the boss strikes YOU (-' + (TW_MISS_HP * 100).toFixed(0) + '% HP).<br>' +
+    ' · MISS or clicking TOO EARLY = the boss strikes YOU (-' + (TW_MISS_HP * 100).toFixed(0) + '% HP).<br>' +
+    'Hit them IN ORDER — clicking a later square just shakes the one you owe first. ' +
     'Combos add up to +50% damage. If the hero falls he is DEAD for 10 minutes — in the city too.</div>';
   box.appendChild(secH);
 
@@ -163,11 +168,15 @@ function towerStartFight() {
   const heroHp = portalUnitStats('hero').hp;
   twr = {
     floorN, clickDmg,
-    bpm: par.bpm, approach: par.approach, size: par.size,
+    bpm: par.bpm, approach: par.approach, size: par.size, spacing: par.spacing,
     boss: { ...boss, maxHp: boss.hp },
     hero: { hp: heroHp, maxHp: heroHp },
-    queue: [], notes: [],
-    gen: { t: par.approach + 0.9 },   // lead-in before the first note
+    queue: [], notes: [], seq: 0,
+    gen: {
+      t: par.approach + 0.9,          // lead-in before the first note
+      cell: [Math.floor(Math.random() * TW_COLS), Math.floor(Math.random() * TW_ROWS)],
+      dir: null, run: 0,              // current straight-line walk
+    },
     combo: 0, maxCombo: 0,
     counts: { perfect: 0, great: 0, ok: 0, miss: 0 },
     mouse: { x: 0, y: 0 },
@@ -208,47 +217,47 @@ function buildTowerDom() {
 
 /* ---------------- pattern generation ---------------- */
 
-function towerGenLine() {
+/* every note steps from the PREVIOUS one along one of the 8 grid
+   axes (0° / 45° / 90°), walking straight runs of 3-6 notes;
+   bouncing off a wall changes axis but stays grid-aligned */
+const TW_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const TW_CARDINALS = TW_DIRS.slice(0, 4);
+const TW_DIAGONALS = TW_DIRS.slice(4);
+
+/* direction priority: keep going straight > turn onto a row/column > diagonal */
+function towerPickDir(prev) {
   const r = Math.random();
-  const cells = [];
-  if (r < 0.38) {            // row sweep
-    const row = Math.floor(Math.random() * TW_ROWS);
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    for (let c = dir === 1 ? 0 : TW_COLS - 1; c >= 0 && c < TW_COLS; c += dir) cells.push([c, row]);
-  } else if (r < 0.76) {     // column sweep (shorter, so double it across two columns)
-    const col = Math.floor(Math.random() * TW_COLS);
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    for (let rw = dir === 1 ? 0 : TW_ROWS - 1; rw >= 0 && rw < TW_ROWS; rw += dir) cells.push([col, rw]);
-    const col2 = (col + 1 + Math.floor(Math.random() * (TW_COLS - 1))) % TW_COLS;
-    for (let rw = dir === 1 ? TW_ROWS - 1 : 0; rw >= 0 && rw < TW_ROWS; rw -= dir) cells.push([col2, rw]);
-  } else {                   // diagonal walk
-    let c = Math.floor(Math.random() * TW_COLS), rw = Math.random() < 0.5 ? 0 : TW_ROWS - 1;
-    const dr = rw === 0 ? 1 : -1;
-    let dc = Math.random() < 0.5 ? 1 : -1;
-    for (let i = 0; i < 6; i++) {
-      cells.push([c, rw]);
-      rw += dr * (i % 2 ? 0 : 1);
-      c += dc;
-      if (c < 0 || c >= TW_COLS) { dc = -dc; c += 2 * dc; }
-      if (rw < 0) rw = 0; if (rw >= TW_ROWS) rw = TW_ROWS - 1;
-    }
+  if (prev && r < 0.35) return prev.slice();                  // linear continuation
+  const pool = Math.random() < 0.78 ? TW_CARDINALS : TW_DIAGONALS;
+  return pool[Math.floor(Math.random() * pool.length)].slice();
+}
+
+function towerNextCell() {
+  const g = twr.gen;
+  if (g.run <= 0 || !g.dir) {
+    g.dir = towerPickDir(g.dir);
+    g.run = 3 + Math.floor(Math.random() * 4);
   }
-  return cells;
+  let [c, r] = g.cell;
+  let [dc, dr] = g.dir;
+  if (c + dc < 0 || c + dc >= TW_COLS) dc = -dc;
+  if (r + dr < 0 || r + dr >= TW_ROWS) dr = -dr;
+  g.dir = [dc, dr];
+  g.cell = [c + dc, r + dr];
+  g.run--;
+  return g.cell.slice();
 }
 
 function towerScheduleMore() {
   const beat = 60 / twr.bpm;
-  const line = towerGenLine();
-  let i = 0;
-  while (i < line.length) {
-    if (Math.random() < TW_TRIPLE_CHANCE && i + 2 < line.length) {
+  for (let i = 0; i < 8; i++) {
+    if (Math.random() < TW_TRIPLE_CHANCE) {
       for (let k = 0; k < 3; k++)
-        twr.queue.push({ cell: line[i + k], hitT: twr.gen.t + k * beat / 2 });
-      i += 3;
+        twr.queue.push({ cell: towerNextCell(), hitT: twr.gen.t + k * beat / 2 });
       twr.gen.t += beat * 2;
+      i += 2;
     } else {
-      twr.queue.push({ cell: line[i], hitT: twr.gen.t });
-      i++;
+      twr.queue.push({ cell: towerNextCell(), hitT: twr.gen.t });
       twr.gen.t += beat;
     }
   }
@@ -256,10 +265,12 @@ function towerScheduleMore() {
 
 /* ---------------- note lifecycle ---------------- */
 
+/* grid positions, pulled toward the centre by the floor's spread factor */
 function twNoteXY(cell) {
+  const sp = twr ? twr.spacing : 1;
   return {
-    x: 7 + (cell[0] + 0.5) * (86 / TW_COLS),
-    y: 8 + (cell[1] + 0.5) * (84 / TW_ROWS),
+    x: 50 + (cell[0] - (TW_COLS - 1) / 2) * (86 / TW_COLS) * sp,
+    y: 50 + (cell[1] - (TW_ROWS - 1) / 2) * (84 / TW_ROWS) * sp,
   };
 }
 
@@ -269,15 +280,17 @@ function twSpawnNote(n) {
   const p = twNoteXY(n.cell);
   el.style.left = p.x + '%';
   el.style.top = p.y + '%';
+  /* the element IS the hit square, so cursor tests match what you see */
+  el.style.width = el.style.height = twr.size + 'px';
+  el.style.zIndex = String(Math.max(3, 5000 - twr.seq++)); // earlier notes stack on top
   const sq = document.createElement('div');
   sq.className = 'tw-sq';
-  sq.style.width = sq.style.height = twr.size + 'px';
   el.appendChild(sq);
   const ring = document.createElement('div');
   ring.className = 'tw-ring';
   ring.style.width = ring.style.height = (twr.size + 8) + 'px';
   el.appendChild(ring);
-  el.onmousedown = ev => { ev.preventDefault(); ev.stopPropagation(); towerJudge(n, twNow()); };
+  el.onmousedown = ev => { ev.preventDefault(); ev.stopPropagation(); towerHitAttempt(n, twNow()); };
   $('tw-field').appendChild(el);
   n.el = el;
   n.ring = ring;
@@ -304,10 +317,34 @@ function twRemoveNote(n) {
 
 /* ---------------- judgment & damage ---------------- */
 
+function towerEarliest() {
+  let e = null;
+  for (const n of twr.notes) if (!n.judged && (!e || n.hitT < e.hitT)) e = n;
+  return e;
+}
+
+function twShake(n) {
+  if (!n || !n.el) return;
+  n.el.classList.remove('shake');
+  void n.el.offsetWidth; // restart the animation
+  n.el.classList.add('shake');
+}
+
+/* a click/keypress lands on note n: enforce order, then judge.
+   Wrong order = no harm, but the note you owe first shakes.
+   Too early on the RIGHT note = a real miss. */
+function towerHitAttempt(n, t) {
+  if (!twr || twr.over || n.judged) return;
+  const first = towerEarliest();
+  if (first && first !== n) { twShake(first); return; }
+  if (t - n.hitT < -TW_WIN.ok) { towerMiss(n, true); return; }
+  towerJudge(n, t);
+}
+
 function towerJudge(n, t) {
   if (!twr || twr.over || n.judged) return;
   const dt = t - n.hitT;
-  if (dt < -TW_WIN.ok) return;          // way too early: the click whiffs harmlessly
+  if (dt < -TW_WIN.ok) return;          // (direct calls only — towerHitAttempt punishes this)
   const adt = Math.abs(dt);
   const j = adt <= TW_WIN.perfect ? 'perfect' : adt <= TW_WIN.great ? 'great' : 'ok';
   twr.counts[j]++;
@@ -325,11 +362,11 @@ function towerJudge(n, t) {
   }
 }
 
-function towerMiss(n) {
+function towerMiss(n, early) {
   twr.counts.miss++;
   twr.combo = 0;
   twr.hero.hp -= twr.hero.maxHp * TW_MISS_HP;
-  twFloat(n, 'MISS', 'miss');
+  twFloat(n, early ? 'TOO EARLY!' : 'MISS', 'miss');
   twRemoveNote(n);
   $('tw-field').classList.add('hurt');
   setTimeout(() => $('tw-field').classList.remove('hurt'), 180);
@@ -353,7 +390,7 @@ function towerKeyHit() {
       if (!best || n.hitT < best.hitT) best = n;
     }
   }
-  if (best) towerJudge(best, t);
+  if (best) towerHitAttempt(best, t);
 }
 
 /* ---------------- frame loop ---------------- */

@@ -1338,18 +1338,29 @@ body.night #cycle-chip { color: #9fb4d8; }
 }
 #tw-field.hurt { box-shadow: inset 0 0 40px rgba(224, 72, 72, 0.7); }
 
-.tw-note { position: absolute; transform: translate(-50%, -50%); z-index: 3; }
-.tw-sq {
-  position: relative;
+/* the .tw-note element IS the hit square (sized in JS), so its
+   bounding rect matches exactly what the player sees and aims at */
+.tw-note {
+  position: absolute;
   transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.tw-note.shake { animation: twshake 0.25s ease-in-out; }
+@keyframes twshake {
+  0%, 100% { margin-left: 0; }
+  25% { margin-left: -7px; }
+  75% { margin-left: 7px; }
+}
+.tw-sq {
+  position: absolute; inset: 0;
   background: linear-gradient(135deg, #ffd23e 0%, #e07b39 55%, #a03818 100%);
   border: 3px solid #fff0a0;
   box-shadow: 0 0 12px rgba(255, 180, 60, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
+  pointer-events: none;
 }
-.tw-sq:hover { border-color: #fff; }
+.tw-note:hover .tw-sq { border-color: #fff; }
 .tw-ring {
-  position: absolute; left: 0; top: 0;
+  position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%) scale(2.5);
   border: 2px solid #fff;
   opacity: 0.35;
@@ -1359,7 +1370,7 @@ body.night #cycle-chip { color: #9fb4d8; }
   position: absolute;
   transform: translate(-50%, -120%);
   font-size: 9px; text-shadow: 1px 1px 0 #000;
-  pointer-events: none; white-space: nowrap; z-index: 5;
+  pointer-events: none; white-space: nowrap; z-index: 6000;
   animation: twjudge 0.65s ease-out forwards;
 }
 @keyframes twjudge { to { transform: translate(-50%, -220%); opacity: 0; } }
