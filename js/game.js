@@ -46,6 +46,8 @@ let state = {
   totalKills: 0,
   sigils: 0,                          // unspent
   sigilsEver: 0,                      // total earned (Golden Age scales off this)
+  totalBuildingsBought: 0,            // lifetime — cosmetic city density (every 100 adds props)
+  totalUnitsBought: 0,                // lifetime — cosmetic NPC density (every 100 adds wanderers)
   ascensions: 0,
   tree: {},                           // node id -> true
   inv: {},                            // "type:tier" -> count (persists ascension)
@@ -60,6 +62,9 @@ function ensureShape(s) {
   const run = defaultRunState();
   for (const k in run) if (s[k] === undefined) s[k] = run[k];
   if (!s.inv) s.inv = {};
+  /* lifetime cosmetic counters (drive city density / wandering NPCs) */
+  if (typeof s.totalBuildingsBought !== 'number') s.totalBuildingsBought = 0;
+  if (typeof s.totalUnitsBought !== 'number') s.totalUnitsBought = 0;
   if (!s.stats) s.stats = defaultStats();
   const st = defaultStats();
   for (const k in st) if (s.stats[k] === undefined) s.stats[k] = st[k];
@@ -262,7 +267,10 @@ function calc() {
   const zoneBonus = ZONE_INCOME_BONUS * (state.zone - 1);
   let goldMult = (1 + zoneBonus) *
     (1 + 0.02 * bCount('temple') + 0.03 * bCount('cathedral') + 0.01 * bCount('harbor') +
-      0.02 * bCount('lighthouse') + 0.05 * bCount('bank') + 0.10 * bCount('wonder'));
+      0.02 * bCount('lighthouse') + 0.05 * bCount('bank') + 0.10 * bCount('wonder') +
+      0.01 * bCount('market') + 0.05 * bCount('keep') + 0.01 * bCount('wharf') +
+      0.02 * bCount('tradeport') + 0.02 * bCount('beekeeper') + 0.02 * bCount('groves') +
+      0.02 * bCount('granary'));
   goldMult *= 1 + 0.03 * bUp('temple_favor');
   goldMult *= 1 + 0.04 * bUp('cath_relics');
   goldMult *= 1 + 0.01 * bUp('market_guilds');
@@ -413,7 +421,7 @@ function calc() {
   archerDps *= Math.pow(1.25, uUp('windlore'));        // Wind Lore training
   archerDps *= 1 + 0.02 * state.walls;                 // wall synergy
   archerDps *= 1 + 0.10 * bUp('tavern_tales');
-  archerDps *= 1 + 0.05 * bCount('kennels');
+  archerDps *= 1 + 0.05 * bCount('kennels') + 0.05 * bCount('lodge');
   archerDps *= 1 + 0.10 * bUp('kennels_alpha') + 0.10 * bUp('lodge_hunters');
   archerDps *= 1 + 0.05 * bUp('tan_saddles') + 0.05 * bUp('light_signals') + 0.10 * bUp('groves_feasts');
   if (hasSkill('volley')) archerDps *= 2;
@@ -425,6 +433,7 @@ function calc() {
 
   let mageDps = state.mage * 2 * Math.pow(1.25, state.magePower);
   mageDps *= 1 + 0.10 * bCount('magetower') + 0.10 * bCount('academy') + 0.03 * bCount('library') + 0.05 * bCount('monastery');
+  mageDps *= 1 + 0.03 * bCount('manawell') + 0.03 * bCount('scriptorium') + 0.05 * bCount('worldtree') + 0.03 * bCount('crystalmine');
   mageDps *= 1 + 0.05 * bUp('magetower_focus') + 0.05 * bUp('acad_curriculum') + 0.01 * bUp('lib_archives');
   if (hasSkill('fireball')) mageDps *= 2;
   if (hasSkill('chain')) mageDps *= 1.5;
@@ -438,6 +447,7 @@ function calc() {
   mageDps *= (1 + E.mage / 100) * allUnit;
 
   let turretDps = state.turret * 6 * (1 + 0.10 * bCount('smith') + 0.10 * bCount('siegeworkshop'));
+  turretDps *= 1 + Math.min(0.5, 0.01 * bCount('lumber')) + 0.02 * bCount('sawmill') + 0.03 * bCount('timberworks');
   turretDps *= 1 + 0.15 * uUp('bolts');
   turretDps *= Math.pow(1.25, uUp('siegecraft'));      // Siegecraft training
   if (uUp('twin')) turretDps *= 1.5;
@@ -478,7 +488,7 @@ function calc() {
   let dragonDps = state.dragon * 500 * Math.pow(1.15, uUp('dragonfire'));
   dragonDps *= Math.pow(1.25, uUp('skymastery'));      // Sky Mastery training
   if (uUp('bond')) dragonDps *= 1.5;
-  dragonDps *= 1 + 0.05 * bCount('academy');
+  dragonDps *= 1 + 0.05 * bCount('academy') + 0.03 * bCount('druid');
   dragonDps *= 1 + 0.10 * bUp('acad_roosts') + 0.10 * bUp('obs_charts') +
     0.05 * bUp('tan_saddles') + 0.05 * bUp('druid_wild');
   if (hasSkill('dragonsoul')) dragonDps *= 1.5;
@@ -491,6 +501,7 @@ function calc() {
   if (uUp('charge')) knightDps *= 1.5;
   knightDps *= 1 + 0.05 * bUp('tan_saddles') + 0.10 * bUp('fishmarket_provisions');
   knightDps *= 1 + 0.03 * bCount('armory');            // armory synergy
+  knightDps *= 1 + 0.02 * bCount('tannery') + 0.03 * bCount('fishmarket');
   if (hasSkill('cavalcade')) knightDps *= 2;           // Royal Cavalcade
   if (hasSkill('lancewall'))                           // Wall of Lances
     knightDps *= 1 + 0.03 * (bCount('barracks') + bCount('armory') + bCount('warcollege') + bCount('siegeworkshop'));
@@ -525,6 +536,7 @@ function calc() {
   valkyrieDps *= (1 + E.valkyrie / 100) * allUnit;
 
   let wallDps = state.walls * 2;
+  wallDps *= 1 + Math.min(0.5, 0.01 * bCount('quarry')) + 0.02 * bCount('stonecutter') + 0.03 * bCount('deepmine');
   wallDps *= 1 + 0.05 * uUp('moat');
   wallDps *= Math.pow(1.2, uUp('garrison'));           // Garrison Drills training
   if (bUp('quarry_masonry')) wallDps *= 1.25;
@@ -564,6 +576,7 @@ function calc() {
   if (hasTree('war5')) click *= 2;                     // Steel Plate
   if (hasTree('warg3')) click *= 2;                    // Champion of Gold
   click *= 1 + 0.10 * bUp('tavern_rest');
+  click *= 1 + Math.min(0.5, 0.005 * bCount('farm')) + Math.min(0.5, 0.01 * bCount('tavern')) + 0.03 * bCount('winery');
   click *= 1 + 0.10 * uUp('fury');
   click *= Math.pow(1.2, uUp('innerfire'));            // Inner Fire training
   click *= 1 + 0.10 * bUp('armory_master') + 0.10 * bUp('ench_blades') + 0.10 * bUp('winery_courage');
@@ -755,6 +768,7 @@ function buyBuilding(id) {
   if (!canAfford(cost)) return;
   pay(cost);
   state.buildings[id] = bCount(id) + amt;
+  state.totalBuildingsBought += amt;
   toast(b.name + ' built! (x' + bCount(id) + ')');
   renderCity();
   refreshShop();
@@ -767,6 +781,7 @@ function buyBuildingOne(id) {
   if (!canAfford(cost)) return;
   pay(cost);
   state.buildings[id] = bCount(id) + 1;
+  state.totalBuildingsBought++;
   renderCity();
   invDirty = true; // counts/costs update live — no panel rebuild (no flicker)
 }
@@ -811,6 +826,7 @@ function buyUnitMain(unitId) {
     bought++;
   }
   if (!bought) return;
+  state.totalUnitsBought += bought;
   if (typeof ambientRebuild === 'function') ambientRebuild(); // patrols reflect the army
   invDirty = true;
 }
@@ -972,6 +988,7 @@ function autoBuyBuildings() {
     if (!best) break;
     pay(best.cost);
     state.buildings[best.b.id] = bCount(best.b.id) + 1;
+    state.totalBuildingsBought++;
     bought++;
   }
   if (bought) { renderCity(); invDirty = true; }
@@ -2715,11 +2732,12 @@ function maybeTerrain(force) {
   const era = eraLevel();
   const satTiers = {};
   for (const id of builtIds) satTiers[id] = satTierFor(bCount(id));
+  const propTier = propTierFor(state.totalBuildingsBought);
   const key = tier + '|' + houses + '|' + state.districts.join(';') + '|' +
-    builtIds.map(id => id + ':' + satTiers[id]).join(';') + '|' + era;
+    builtIds.map(id => id + ':' + satTiers[id]).join(';') + '|' + era + '|' + propTier;
   if (force || key !== terrainKey) {
     terrainKey = key;
-    renderTerrain($('terrain'), tier, houses, state.districts, builtIds, era, satTiers);
+    renderTerrain($('terrain'), tier, houses, state.districts, builtIds, era, satTiers, propTier);
     if (typeof ambientRebuild === 'function') ambientRebuild();
   }
 }
@@ -3116,6 +3134,8 @@ function renderMenu() {
       ]],
       ['THE CROWN', [
         ['Buildings standing', () => totalBuildings()],
+        ['Buildings built (lifetime)', () => fmt(state.totalBuildingsBought)],
+        ['Units raised (lifetime)', () => fmt(state.totalUnitsBought)],
         ['Districts owned', () => state.districts.length + ' / 9 (+' + Math.round(DISTRICT_GOLD_BONUS * 100 * (state.districts.length - 1)) + '% gold)'],
         ['Ascensions', () => state.ascensions],
         ['Crown Sigils (held / ever)', () => state.sigils + ' / ' + state.sigilsEver],

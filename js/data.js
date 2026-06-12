@@ -29,32 +29,32 @@ const NIGHT_DROP_MULT = 2;      // ...and drop items twice as often
    sprite + optional pal: palette-tinted variant of a base sprite */
 const BUILDINGS = [
   /* ---- Old Town: the early game ---- */
-  { id: 'farm',      name: 'Farm',          sprite: 'farm',      cost: { gold: 15 },                                          prod: { gold: 0.5 },   desc: 'Honest fields that feed the city.' },
-  { id: 'lumber',    name: 'Lumber Mill',   sprite: 'lumber',    cost: { gold: 60 },                                          prod: { wood: 0.2 },   desc: 'Produces Wood for war machines & halls.' },
-  { id: 'quarry',    name: 'Quarry',        sprite: 'quarry',    cost: { gold: 240 },                                         prod: { stone: 0.12 }, desc: 'Produces Stone for walls & temples.' },
-  { id: 'tavern',    name: 'Tavern',        sprite: 'tavern',    cost: { gold: 420, wood: 15 },                               prod: { gold: 4 },     desc: 'Adventurers drink, the coffers fill.' },
+  { id: 'farm',      name: 'Farm',          sprite: 'farm',      cost: { gold: 15 },                                          prod: { gold: 0.5 },   desc: 'Honest fields that feed the city.', special: '+0.5% Hero click damage each (max +50%)' },
+  { id: 'lumber',    name: 'Lumber Mill',   sprite: 'lumber',    cost: { gold: 60 },                                          prod: { wood: 0.2 },   desc: 'Produces Wood for war machines & halls.', special: '+1% Ballista damage each (max +50%)' },
+  { id: 'quarry',    name: 'Quarry',        sprite: 'quarry',    cost: { gold: 240 },                                         prod: { stone: 0.12 }, desc: 'Produces Stone for walls & temples.', special: '+1% City Wall damage each (max +50%)' },
+  { id: 'tavern',    name: 'Tavern',        sprite: 'tavern',    cost: { gold: 420, wood: 15 },                               prod: { gold: 4 },     desc: 'Adventurers drink, the coffers fill.', special: '+1% Hero click damage each (max +50%)' },
   { id: 'windmill',  name: 'Windmill',      sprite: 'windmill',  cost: { gold: 950, wood: 30 },                               prod: { gold: 8 },     desc: 'Grain turns to flour, flour to gold.', special: '+5% Farm gold each' },
-  { id: 'market',    name: 'Market',        sprite: 'market',    cost: { gold: 1600, wood: 45 },                              prod: { gold: 14 },    desc: 'Trade caravans from distant realms.' },
-  { id: 'keep',      name: 'Castle Keep',   sprite: 'keep',      cost: { gold: 650000, wood: 850, stone: 850, mana: 220 },    prod: { gold: 2800 },  desc: 'The crown jewel of Aetherholm.' },
+  { id: 'market',    name: 'Market',        sprite: 'market',    cost: { gold: 1600, wood: 45 },                              prod: { gold: 14 },    desc: 'Trade caravans from distant realms.', special: '+1% all gold each' },
+  { id: 'keep',      name: 'Castle Keep',   sprite: 'keep',      cost: { gold: 650000, wood: 850, stone: 850, mana: 220 },    prod: { gold: 2800 },  desc: 'The crown jewel of Aetherholm.', special: '+5% all gold each' },
 
   /* ---- West Ward ---- */
-  { id: 'alchemist', name: 'Alchemist',     sprite: 'alchemist', cost: { gold: 3200, wood: 60 },                              prod: { mana: 0.03 },  desc: 'Bubbling vials and early Mana.' },
+  { id: 'alchemist', name: 'Alchemist',     sprite: 'alchemist', cost: { gold: 3200, wood: 60 },                              prod: { mana: 0.03 },  desc: 'Bubbling vials and early Mana.', special: '+5% Plague Alchemist damage each' },
   { id: 'smith',     name: 'Blacksmith',    sprite: 'smith',     cost: { gold: 5200, wood: 90, stone: 35 },                   prod: { gold: 42 },    desc: 'Forges of war.', special: '+10% Ballista & Golem damage each' },
-  { id: 'tannery',   name: 'Tannery',       sprite: 'smith',     pal: { s: '#8a6a3c', S: '#6b4e26', F: '#c79454', f: '#e0c060' }, cost: { gold: 18000, wood: 200 },        prod: { gold: 150 },   desc: 'Leather for armies and saddles.' },
-  { id: 'sawmill',   name: 'Sawmill',       sprite: 'lumber',    pal: { d: '#7a2f1f', b: '#a2653a', B: '#7d4a28' },           cost: { gold: 30000, stone: 150 },           prod: { wood: 1.5 },   desc: 'Water-driven blades. Wood, industrialized.' },
+  { id: 'tannery',   name: 'Tannery',       sprite: 'smith',     pal: { s: '#8a6a3c', S: '#6b4e26', F: '#c79454', f: '#e0c060' }, cost: { gold: 18000, wood: 200 },        prod: { gold: 150 },   desc: 'Leather for armies and saddles.', special: '+2% Royal Knight damage each' },
+  { id: 'sawmill',   name: 'Sawmill',       sprite: 'lumber',    pal: { d: '#7a2f1f', b: '#a2653a', B: '#7d4a28' },           cost: { gold: 30000, stone: 150 },           prod: { wood: 1.5 },   desc: 'Water-driven blades. Wood, industrialized.', special: '+2% Ballista damage each' },
   { id: 'armory',    name: 'Armory',        sprite: 'barracks',  pal: { s: '#7d92ac', S: '#54667e', r: '#ffd23e' },           cost: { gold: 90000, wood: 300, stone: 200 }, prod: { gold: 120 },  desc: 'Racks of polished steel.', special: '+3% ALL unit damage each' },
 
   /* ---- East Ward ---- */
-  { id: 'wharf',     name: 'Fishing Wharf', sprite: 'wharf',     cost: { gold: 8500, wood: 130 },                             prod: { gold: 70 },    desc: 'Nets in the river, silver in the hold.' },
-  { id: 'manawell',  name: 'Mana Well',     sprite: 'manawell',  cost: { gold: 13000, stone: 90 },                            prod: { mana: 0.08 },  desc: 'Draws Mana from the leylines below.' },
-  { id: 'stonecutter', name: 'Stonecutter', sprite: 'quarry',    pal: { s: '#c2a36b', S: '#94783f' },                         cost: { gold: 45000, wood: 400 },            prod: { stone: 0.8 },  desc: 'Sandstone blocks, cut to order.' },
-  { id: 'fishmarket', name: 'Fish Market',  sprite: 'market',    pal: { o: '#3c6ed6', y: '#bfe3ff', r: '#5fd9ff' },           cost: { gold: 60000, wood: 500 },            prod: { gold: 350 },   desc: 'The morning catch, sold by noon.' },
+  { id: 'wharf',     name: 'Fishing Wharf', sprite: 'wharf',     cost: { gold: 8500, wood: 130 },                             prod: { gold: 70 },    desc: 'Nets in the river, silver in the hold.', special: '+1% all gold each' },
+  { id: 'manawell',  name: 'Mana Well',     sprite: 'manawell',  cost: { gold: 13000, stone: 90 },                            prod: { mana: 0.08 },  desc: 'Draws Mana from the leylines below.', special: '+3% Mage damage each' },
+  { id: 'stonecutter', name: 'Stonecutter', sprite: 'quarry',    pal: { s: '#c2a36b', S: '#94783f' },                         cost: { gold: 45000, wood: 400 },            prod: { stone: 0.8 },  desc: 'Sandstone blocks, cut to order.', special: '+2% City Wall damage each' },
+  { id: 'fishmarket', name: 'Fish Market',  sprite: 'market',    pal: { o: '#3c6ed6', y: '#bfe3ff', r: '#5fd9ff' },           cost: { gold: 60000, wood: 500 },            prod: { gold: 350 },   desc: 'The morning catch, sold by noon.', special: '+3% Royal Knight damage each' },
   { id: 'harbor',    name: 'Harbor',        sprite: 'wharf',     pal: { b: '#9a6a33', w: '#ffd23e', o: '#c79454' },           cost: { gold: 220000, wood: 1500 },          prod: { gold: 900 },   desc: 'Tall ships and far-off flags.', special: '+1% all gold each' },
 
   /* ---- North Ward ---- */
   { id: 'library',   name: 'Library',       sprite: 'library',   cost: { gold: 26000, wood: 250, stone: 100 },                prod: { mana: 0.12 },  desc: 'Dusty tomes of forgotten wars.', special: '+3% Mage damage each' },
   { id: 'temple',    name: 'Temple',        sprite: 'temple',    cost: { gold: 44000, stone: 220, mana: 15 },                 prod: { gold: 230 },   desc: 'The gods smile on commerce.', special: '+2% all gold each' },
-  { id: 'scriptorium', name: 'Scriptorium', sprite: 'library',   pal: { m: '#7d4ea0', M: '#5c3677' },                         cost: { gold: 120000, mana: 150 },           prod: { mana: 0.4 },   desc: 'Monks copying spell-scrolls by candlelight.' },
+  { id: 'scriptorium', name: 'Scriptorium', sprite: 'library',   pal: { m: '#7d4ea0', M: '#5c3677' },                         cost: { gold: 120000, mana: 150 },           prod: { mana: 0.4 },   desc: 'Monks copying spell-scrolls by candlelight.', special: '+3% Mage damage each' },
   { id: 'monastery', name: 'Monastery',     sprite: 'temple',    pal: { y: '#8d939c', Y: '#5d626b' },                         cost: { gold: 180000, stone: 800 },          prod: { gold: 600 },   desc: 'Quiet halls, loud prayers.', special: '+5% Mage damage each' },
   { id: 'observatory', name: 'Observatory', sprite: 'magetower', pal: { p: '#2a4da0', P: '#1c3470', M: '#ffe96b' },           cost: { gold: 400000, mana: 300 },           prod: { mana: 0.3 },   desc: 'Charting the stars for fortune.', special: '+2% item drop chance each' },
 
@@ -62,34 +62,34 @@ const BUILDINGS = [
   { id: 'barracks',  name: 'Barracks',      sprite: 'barracks',  cost: { gold: 65000, wood: 300, stone: 200 },                prod: { gold: 320 },   desc: 'Where the city learns to fight.', special: '+5% ALL unit damage each' },
   { id: 'magetower', name: 'Mage Tower',    sprite: 'magetower', cost: { gold: 140000, wood: 320, mana: 60 },                 prod: { mana: 0.22 },  desc: 'Arcane spires above the rooftops.', special: '+10% Mage damage each' },
   { id: 'siegeworkshop', name: 'Siege Workshop', sprite: 'smith', pal: { b: '#5d626b', d: '#3a3e46', F: '#e07b39' },          cost: { gold: 500000, wood: 2000, stone: 1000 }, prod: { gold: 800 }, desc: 'Counterweights and great arms.', special: '+10% Ballista & Golem damage each' },
-  { id: 'enchanter', name: 'Enchanter',     sprite: 'alchemist', pal: { p: '#2e8fd6', P: '#1f5e96', M: '#a85ccc' },           cost: { gold: 900000, mana: 500 },           prod: { mana: 1.2 },   desc: 'Weapons that hum in the dark.' },
+  { id: 'enchanter', name: 'Enchanter',     sprite: 'alchemist', pal: { p: '#2e8fd6', P: '#1f5e96', M: '#a85ccc' },           cost: { gold: 900000, mana: 500 },           prod: { mana: 1.2 },   desc: 'Weapons that hum in the dark.', special: '+5% Plague Alchemist damage each' },
   { id: 'warcollege', name: 'War College',  sprite: 'barracks',  pal: { s: '#9c5454', S: '#6e3a3a' },                         cost: { gold: 1.2e6, stone: 2500 },          prod: { gold: 1500 },  desc: 'Strategy as a science.', special: '+3% ALL unit damage each' },
 
   /* ---- Wolfgate Ward ---- */
   { id: 'cathedral', name: 'Cathedral',     sprite: 'cathedral', cost: { gold: 320000, stone: 1500, mana: 150 },              prod: { gold: 1400 },  desc: 'Bells that ring across the valley.', special: '+3% all gold each' },
-  { id: 'lodge',     name: "Hunters' Lodge", sprite: 'tavern',   pal: { r: '#3f7d2e', R: '#2c5a20' },                         cost: { gold: 1.5e6, wood: 3000 },           prod: { gold: 3000 },  desc: 'Trophies on every wall.' },
-  { id: 'deepmine',  name: 'Deep Mine',     sprite: 'quarry',    pal: { s: '#5d626b', S: '#3a3e46', k: '#0c0914' },           cost: { gold: 2e6, wood: 4000 },             prod: { stone: 4 },    desc: 'Shafts that breathe cold air.' },
+  { id: 'lodge',     name: "Hunters' Lodge", sprite: 'tavern',   pal: { r: '#3f7d2e', R: '#2c5a20' },                         cost: { gold: 1.5e6, wood: 3000 },           prod: { gold: 3000 },  desc: 'Trophies on every wall.', special: '+5% Archer damage each' },
+  { id: 'deepmine',  name: 'Deep Mine',     sprite: 'quarry',    pal: { s: '#5d626b', S: '#3a3e46', k: '#0c0914' },           cost: { gold: 2e6, wood: 4000 },             prod: { stone: 4 },    desc: 'Shafts that breathe cold air.', special: '+3% City Wall damage each' },
   { id: 'kennels',   name: 'Wolf Kennels',  sprite: 'farm',      pal: { r: '#6b4e26', R: '#4a3517', y: '#8d939c', Y: '#5d626b' }, cost: { gold: 2.2e6, wood: 3000 },       prod: { gold: 2000 },  desc: 'Howls at the moon.', special: '+5% Archer damage each' },
   { id: 'shrine',    name: 'Shrine of Dawn', sprite: 'temple',   pal: { W: '#ffe96b', w: '#e0c060' },                         cost: { gold: 2.8e6, mana: 1000 },           prod: { gold: 2500 },  desc: 'First light falls here.', special: 'Day gold bonus +3% each' },
 
   /* ---- Rivergate Ward ---- */
   { id: 'academy',   name: 'Wizard Academy', sprite: 'academy',  cost: { gold: 950000, wood: 1200, mana: 500 },               prod: { mana: 0.6 },   desc: 'Where apprentices become archmagi.', special: '+10% Mage damage each' },
-  { id: 'timberworks', name: 'Timberworks', sprite: 'lumber',    pal: { b: '#c2a36b', B: '#94783f', d: '#6b4e26' },           cost: { gold: 3e6, stone: 5000 },            prod: { wood: 4 },     desc: 'Whole forests, planked and stacked.' },
-  { id: 'tradeport', name: 'Trade Port',    sprite: 'wharf',     pal: { b: '#ffd23e', B: '#b9982f', M: '#234a92' },           cost: { gold: 5e6, wood: 6000, stone: 6000 }, prod: { gold: 8000 }, desc: 'The river road to every kingdom.' },
+  { id: 'timberworks', name: 'Timberworks', sprite: 'lumber',    pal: { b: '#c2a36b', B: '#94783f', d: '#6b4e26' },           cost: { gold: 3e6, stone: 5000 },            prod: { wood: 4 },     desc: 'Whole forests, planked and stacked.', special: '+3% Ballista damage each' },
+  { id: 'tradeport', name: 'Trade Port',    sprite: 'wharf',     pal: { b: '#ffd23e', B: '#b9982f', M: '#234a92' },           cost: { gold: 5e6, wood: 6000, stone: 6000 }, prod: { gold: 8000 }, desc: 'The river road to every kingdom.', special: '+2% all gold each' },
   { id: 'foundry',   name: 'Golem Foundry', sprite: 'smith',     pal: { b: '#3a3e46', F: '#ff8c2e', f: '#ffd23e', s: '#e07b39' }, cost: { gold: 6e6, stone: 8000, mana: 2000 }, prod: { gold: 4000 }, desc: 'Molten runes poured into stone.', special: '+10% Golem damage each' },
   { id: 'lighthouse', name: 'Lighthouse',   sprite: 'magetower', pal: { p: '#e8e4d4', P: '#c43c3c', s: '#e8e4d4', S: '#b8b4a0', M: '#ffe96b' }, cost: { gold: 7e6, stone: 5000 }, prod: { gold: 5000 }, desc: 'A flame against the night.', special: '+2% all gold each' },
 
   /* ---- Orchard Ward ---- */
   { id: 'mint',      name: 'Royal Mint',    sprite: 'mint',      cost: { gold: 3.2e6, wood: 2500, stone: 2500, mana: 800 },   prod: { gold: 9500 },  desc: 'The crown strikes its own coin.', special: '+5% gold per kill each' },
-  { id: 'beekeeper', name: 'Beekeeper',     sprite: 'windmill',  pal: { B: '#e0c060', b: '#b9982f' },                         cost: { gold: 8e6, wood: 8000 },             prod: { gold: 9000 },  desc: 'Golden hives, golden honey.' },
-  { id: 'groves',    name: 'Orchard Groves', sprite: 'farm',     pal: { r: '#3f7d2e', R: '#2c5a20', y: '#d04f7e', Y: '#a23a5e' }, cost: { gold: 1e7, wood: 10000 },        prod: { gold: 12000 }, desc: 'Apples, plums and quiet rows.' },
-  { id: 'druid',     name: 'Druid Circle',  sprite: 'manawell',  pal: { s: '#3f7d2e', S: '#2c5a20', M: '#5ccb4a', m: '#2f8f23' }, cost: { gold: 1.5e7, mana: 5000 },       prod: { mana: 4 },     desc: 'Standing stones older than the crown.' },
-  { id: 'winery',    name: 'Winery',        sprite: 'tavern',    pal: { r: '#a23a5e', R: '#7d2545' },                         cost: { gold: 2e7, wood: 15000 },            prod: { gold: 25000 }, desc: 'Vintages worth a war.' },
+  { id: 'beekeeper', name: 'Beekeeper',     sprite: 'windmill',  pal: { B: '#e0c060', b: '#b9982f' },                         cost: { gold: 8e6, wood: 8000 },             prod: { gold: 9000 },  desc: 'Golden hives, golden honey.', special: '+2% all gold each' },
+  { id: 'groves',    name: 'Orchard Groves', sprite: 'farm',     pal: { r: '#3f7d2e', R: '#2c5a20', y: '#d04f7e', Y: '#a23a5e' }, cost: { gold: 1e7, wood: 10000 },        prod: { gold: 12000 }, desc: 'Apples, plums and quiet rows.', special: '+2% all gold each' },
+  { id: 'druid',     name: 'Druid Circle',  sprite: 'manawell',  pal: { s: '#3f7d2e', S: '#2c5a20', M: '#5ccb4a', m: '#2f8f23' }, cost: { gold: 1.5e7, mana: 5000 },       prod: { mana: 4 },     desc: 'Standing stones older than the crown.', special: '+3% Dragon damage each' },
+  { id: 'winery',    name: 'Winery',        sprite: 'tavern',    pal: { r: '#a23a5e', R: '#7d2545' },                         cost: { gold: 2e7, wood: 15000 },            prod: { gold: 25000 }, desc: 'Vintages worth a war.', special: '+3% Hero click damage each' },
 
   /* ---- Harvest Ward: the endgame ---- */
-  { id: 'granary',   name: 'Grand Granary', sprite: 'farm',      pal: { b: '#c2a36b', d: '#94783f' },                         cost: { gold: 5e7, wood: 30000, stone: 30000 }, prod: { gold: 60000 }, desc: 'A harvest that feeds ten cities.' },
-  { id: 'worldtree', name: 'World Tree',    sprite: 'worldtree', cost: { gold: 7e7, mana: 20000 },                            prod: { wood: 20, mana: 2 },  desc: 'Its roots drink from the leylines.' },
-  { id: 'crystalmine', name: 'Crystal Mine', sprite: 'quarry',   pal: { s: '#5fd9ff', S: '#2e8fd6', k: '#234a92' },           cost: { gold: 8e7, stone: 40000 },           prod: { stone: 15, mana: 2 }, desc: 'Veins of frozen starlight.' },
+  { id: 'granary',   name: 'Grand Granary', sprite: 'farm',      pal: { b: '#c2a36b', d: '#94783f' },                         cost: { gold: 5e7, wood: 30000, stone: 30000 }, prod: { gold: 60000 }, desc: 'A harvest that feeds ten cities.', special: '+2% all gold each' },
+  { id: 'worldtree', name: 'World Tree',    sprite: 'worldtree', cost: { gold: 7e7, mana: 20000 },                            prod: { wood: 20, mana: 2 },  desc: 'Its roots drink from the leylines.', special: '+5% Mage damage each' },
+  { id: 'crystalmine', name: 'Crystal Mine', sprite: 'quarry',   pal: { s: '#5fd9ff', S: '#2e8fd6', k: '#234a92' },           cost: { gold: 8e7, stone: 40000 },           prod: { stone: 15, mana: 2 }, desc: 'Veins of frozen starlight.', special: '+3% Mage damage each' },
   { id: 'bank',      name: 'Royal Bank',    sprite: 'mint',      pal: { s: '#e8e4d4', S: '#b8b4a0' },                         cost: { gold: 1.5e8, wood: 50000, stone: 50000, mana: 30000 }, prod: { gold: 100000 }, desc: 'Vaults below, marble above.', special: '+5% all gold each' },
   { id: 'wonder',    name: 'Wonder of the Ages', sprite: 'wonder', cost: { gold: 1e9, wood: 200000, stone: 200000, mana: 100000 }, prod: { gold: 1e6 }, desc: 'They will speak of Aetherholm forever.', special: '+10% all gold each' },
 ];
@@ -629,6 +629,13 @@ const SAT_KINDS = {
 };
 const SAT_OFFSETS = [[-2, 0], [2, 0], [0, 2], [-2, 2], [2, 2], [-1, -2], [2, -2], [-3, 1]];
 function satTierFor(count) { return Math.min(5, Math.floor(count / 100)); }
+
+/* ---- cosmetic city props ----
+   Lifetime buildings bought / 100 = how many extra decorative props
+   (wells, stalls, carts, cottages…) sprinkle into each owned district.
+   Purely visual — caps so the city stays lively, not cluttered. */
+function propTierFor(totalBought) { return Math.min(28, Math.floor((totalBought || 0) / 100)); }
+const CITY_PROPS = ['cottage', 'cottage', 'well', 'stall', 'cart', 'barrels', 'planter', 'haystack', 'crates', 'brazier'];
 
 /* wheat fields: just the kitchen garden by the Old Town farm */
 const FIELDS = [
