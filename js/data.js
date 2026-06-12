@@ -233,6 +233,67 @@ const BUILDING_UPGRADES = {
     { id: 'tree_blessing', name: "Dryad's Blessing", max: 10, cost: l => ({ gold: 5e7 * Math.pow(3, l), mana: 4000 * Math.pow(2, l) }),
       info: 'World Trees +20% Wood & Mana per level.' },
   ],
+  /* ---- late-game war synergies: every unit gets buildings to scale off ---- */
+  tannery: [
+    { id: 'tan_saddles', name: 'War Saddles', max: 10, cost: l => ({ gold: 80000 * Math.pow(3, l), wood: 500 * Math.pow(2.2, l) }),
+      info: 'Archers +5% AND Dragons +5% damage per level.' },
+  ],
+  scriptorium: [
+    { id: 'scrip_warglyphs', name: 'War Glyphs', max: 10, cost: l => ({ gold: 150000 * Math.pow(3, l), mana: 60 * Math.pow(2, l) }),
+      info: 'Golem +10% damage per level.' },
+  ],
+  monastery: [
+    { id: 'mona_chants', name: 'War Chants', max: 10, cost: l => ({ gold: 250000 * Math.pow(3, l), mana: 80 * Math.pow(2, l) }),
+      info: 'Clerics +10% damage per level.' },
+  ],
+  observatory: [
+    { id: 'obs_charts', name: 'Star Charts', max: 10, cost: l => ({ gold: 500000 * Math.pow(3, l), mana: 150 * Math.pow(2, l) }),
+      info: 'Dragons +10% damage per level.' },
+  ],
+  harbor: [
+    { id: 'harbor_ballistae', name: 'Naval Ballistae', max: 10, cost: l => ({ gold: 300000 * Math.pow(3, l), wood: 1200 * Math.pow(2.2, l) }),
+      info: 'Ballistae +10% damage per level.' },
+  ],
+  enchanter: [
+    { id: 'ench_blades', name: 'Runed Blades', max: 10, cost: l => ({ gold: 1.2e6 * Math.pow(3, l), mana: 400 * Math.pow(2, l) }),
+      info: 'Hero click damage +10% per level.' },
+  ],
+  warcollege: [
+    { id: 'college_officers', name: 'Officer Corps', max: 10, cost: l => ({ gold: 1.5e6 * Math.pow(3, l), stone: 2000 * Math.pow(2.2, l) }),
+      info: '+3% ALL unit damage per level.' },
+  ],
+  shrine: [
+    { id: 'shrine_dawn', name: 'Dawn Blessing', max: 10, cost: l => ({ gold: 3e6 * Math.pow(3, l), mana: 800 * Math.pow(2, l) }),
+      info: 'Clerics +10% damage per level.' },
+  ],
+  lighthouse: [
+    { id: 'light_signals', name: 'Signal Fires', max: 10, cost: l => ({ gold: 8e6 * Math.pow(3, l), stone: 4000 * Math.pow(2.2, l) }),
+      info: 'Archers +5% AND Ballistae +5% damage per level.' },
+  ],
+  groves: [
+    { id: 'groves_feasts', name: 'Harvest Feasts', max: 10, cost: l => ({ gold: 1.2e7 * Math.pow(3, l), wood: 6000 * Math.pow(2.2, l) }),
+      info: 'Archers +10% damage per level.' },
+  ],
+  druid: [
+    { id: 'druid_wild', name: 'Wild Allies', max: 10, cost: l => ({ gold: 1.6e7 * Math.pow(3, l), mana: 3000 * Math.pow(2, l) }),
+      info: 'Golem +5% AND Dragons +5% damage per level.' },
+  ],
+  winery: [
+    { id: 'winery_courage', name: 'Liquid Courage', max: 10, cost: l => ({ gold: 2.2e7 * Math.pow(3, l), wood: 8000 * Math.pow(2.2, l) }),
+      info: 'Hero click damage +10% per level.' },
+  ],
+  granary: [
+    { id: 'granary_rations', name: 'War Rations', max: 10, cost: l => ({ gold: 6e7 * Math.pow(3, l), wood: 15000 * Math.pow(2.2, l) }),
+      info: '+3% ALL unit damage per level.' },
+  ],
+  bank: [
+    { id: 'bank_bonds', name: 'War Bonds', max: 10, cost: l => ({ gold: 2e8 * Math.pow(3, l), mana: 20000 * Math.pow(2, l) }),
+      info: '+5% ALL unit damage per level.' },
+  ],
+  wonder: [
+    { id: 'wonder_heroes', name: 'Monument of Heroes', max: 10, cost: l => ({ gold: 1.5e9 * Math.pow(3, l), mana: 50000 * Math.pow(2, l) }),
+      info: '+10% ALL unit damage per level.' },
+  ],
 };
 
 /* ---------------- UNITS (War Council) ----------------
@@ -248,6 +309,7 @@ const UNITS = [
       { id: 'crit', name: 'Keen Edge', max: 25, cost: l => ({ gold: 100 * Math.pow(2.2, l) }), info: '+2% chance to CRIT for x3 damage per level.' },
       { id: 'fury', name: 'Battle Fury', max: 10, cost: l => ({ gold: 800 * Math.pow(2.5, l) }), info: '+10% click damage per level.' },
       { id: 'horn', name: 'War Horn', max: 5, cost: l => ({ gold: 5000 * Math.pow(3, l) }), info: '+5% ALL unit damage per level.' },
+      { id: 'innerfire', name: 'Inner Fire', max: Infinity, cost: l => ({ mana: 12 * Math.pow(1.6, l) }), info: '+20% click damage per level. Requires Mana.' },
     ],
   },
   {
@@ -258,11 +320,12 @@ const UNITS = [
     subs: [
       { id: 'longbows', name: 'Longbows', max: 20, cost: l => ({ gold: 250 * Math.pow(2, l), wood: 15 * Math.pow(1.6, l) }), info: '+15% Archer damage per level.' },
       { id: 'poison', name: 'Poison Tips', max: 10, cost: l => ({ mana: 15 * Math.pow(1.8, l) }), info: '+10% Archer damage per level.' },
+      { id: 'windlore', name: 'Wind Lore', max: Infinity, cost: l => ({ mana: 10 * Math.pow(1.6, l) }), info: '+25% Archer damage per level. Requires Mana.' },
     ],
   },
   {
     id: 'mage', name: 'Battle Mages', portrait: 'magep', icon: 'icoMage', slots: 2, statKey: 'mage',
-    lvlLabel: 'Mages', dpsLabel: 'MAGE DPS', skills: true,
+    lvlLabel: 'Mages', dpsLabel: 'MAGE DPS',
     desc: 'Robed destroyers raining fire from the towers.',
     main: { name: 'Hire Mage', verb: 'Hire', cost: l => ({ gold: 60 * Math.pow(1.45, l) }), info: 'Each mage deals 2 idle DPS (before bonuses).' },
     subs: [
@@ -278,6 +341,7 @@ const UNITS = [
     subs: [
       { id: 'bolts', name: 'Fire Bolts', max: 20, cost: l => ({ gold: 600 * Math.pow(2, l), wood: 40 * Math.pow(1.6, l) }), info: '+15% Ballista damage per level.' },
       { id: 'twin', name: 'Twin Arms', max: 1, cost: () => ({ gold: 60000, wood: 800 }), info: 'Ballista damage x1.5.' },
+      { id: 'siegecraft', name: 'Siegecraft', max: Infinity, cost: l => ({ mana: 14 * Math.pow(1.6, l) }), info: '+25% Ballista damage per level. Requires Mana.' },
     ],
   },
   {
@@ -288,6 +352,7 @@ const UNITS = [
     subs: [
       { id: 'litanies', name: 'War Litanies', max: 20, cost: l => ({ gold: 200000 * Math.pow(2, l), mana: 150 * Math.pow(1.7, l) }), info: '+15% Cleric damage per level.' },
       { id: 'consecration', name: 'Consecration', max: 1, cost: () => ({ mana: 50000 }), info: 'Cleric damage x1.5.' },
+      { id: 'hymnal', name: 'Deeper Litanies', max: Infinity, cost: l => ({ mana: 60 * Math.pow(1.65, l) }), info: '+25% Cleric damage per level. Requires Mana.' },
     ],
   },
   {
@@ -298,6 +363,7 @@ const UNITS = [
     subs: [
       { id: 'plating', name: 'Runic Plating', max: 20, cost: l => ({ stone: 200 * Math.pow(1.7, l), mana: 30 * Math.pow(1.6, l) }), info: '+15% Golem damage per level.' },
       { id: 'molten', name: 'Molten Core', max: 1, cost: () => ({ mana: 400, stone: 1000 }), info: 'Golem damage x1.5.' },
+      { id: 'attunement', name: 'Core Attunement', max: Infinity, cost: l => ({ mana: 20 * Math.pow(1.6, l) }), info: '+25% Golem damage per level. Requires Mana.' },
     ],
   },
   {
@@ -308,6 +374,7 @@ const UNITS = [
     subs: [
       { id: 'dragonfire', name: 'Dragonfire', max: 20, cost: l => ({ gold: 2e7 * Math.pow(2, l), mana: 3000 * Math.pow(1.7, l) }), info: '+15% Dragon damage per level.' },
       { id: 'bond', name: 'Ancient Bond', max: 1, cost: () => ({ mana: 200000 }), info: 'Dragon damage x1.5.' },
+      { id: 'skymastery', name: 'Sky Mastery', max: Infinity, cost: l => ({ mana: 300 * Math.pow(1.7, l) }), info: '+25% Dragon damage per level. Requires Mana.' },
     ],
   },
   {
@@ -318,22 +385,39 @@ const UNITS = [
     subs: [
       { id: 'banners', name: 'War Banners', max: 20, cost: l => ({ gold: 800 * Math.pow(2, l), stone: 30 * Math.pow(1.6, l) }), info: '+3% gold per kill per level.' },
       { id: 'moat', name: 'Moat Works', max: 10, cost: l => ({ gold: 3000 * Math.pow(2.5, l), stone: 100 * Math.pow(1.8, l) }), info: '+5% Wall damage AND +2% gold per kill per level.' },
+      { id: 'garrison', name: 'Garrison Drills', max: Infinity, cost: l => ({ mana: 16 * Math.pow(1.6, l) }), info: '+20% Wall damage per level. Requires Mana.' },
     ],
   },
 ];
 
-/* ---------------- MAGE SKILLS (one-time, cost Mana) ---------------- */
+/* ---------------- ARCANE SKILLS (one-time, cost Mana) ----------------
+   Every unit has its own list now (unit: id) — shown in its panel. */
 const SKILLS = [
-  { id: 'fireball', name: 'Fireball',        cost: { mana: 50 },     desc: 'Mage damage x2.' },
-  { id: 'frost',    name: 'Frost Sigil',     cost: { mana: 130 },    desc: '+25% gold from kills.' },
-  { id: 'arcane',   name: 'Arcane Mastery',  cost: { mana: 320 },    desc: 'Mana production +50%.' },
-  { id: 'meteor',   name: 'Meteor Brand',    cost: { mana: 900 },    desc: 'Clicks deal +10% of your idle DPS.' },
-  { id: 'chain',    name: 'Chain Lightning', cost: { mana: 2600 },   desc: 'Mage damage x1.5.' },
-  { id: 'midas',    name: 'Midas Curse',     cost: { mana: 6500 },   desc: '+50% gold from kills.' },
-  { id: 'volley',   name: 'Blessed Volley',  cost: { mana: 15000 },  desc: 'Archer damage x2.' },
-  { id: 'ironclad', name: 'Ironclad Rune',   cost: { mana: 40000 },  desc: 'Ballista & Golem damage x1.5.' },
-  { id: 'warhymn',  name: 'War Hymn',        cost: { mana: 100000 }, desc: 'Cleric damage x2.' },
-  { id: 'dragonsoul', name: 'Dragon Soul',   cost: { mana: 250000 }, desc: 'Dragon damage x1.5.' },
+  /* mage */
+  { id: 'fireball', unit: 'mage',   name: 'Fireball',        cost: { mana: 50 },     desc: 'Mage damage x2.' },
+  { id: 'arcane',   unit: 'mage',   name: 'Arcane Mastery',  cost: { mana: 320 },    desc: 'Mana production +50%.' },
+  { id: 'chain',    unit: 'mage',   name: 'Chain Lightning', cost: { mana: 2600 },   desc: 'Mage damage x1.5.' },
+  /* hero */
+  { id: 'meteor',   unit: 'hero',   name: 'Meteor Brand',    cost: { mana: 900 },    desc: 'Clicks deal +10% of your idle DPS.' },
+  { id: 'frost',    unit: 'hero',   name: 'Frost Sigil',     cost: { mana: 130 },    desc: '+25% gold from kills.' },
+  { id: 'echo',     unit: 'hero',   name: 'Echo Strike',     cost: { mana: 120000 }, desc: 'Clicks have a 20% chance to strike TWICE.' },
+  /* archer */
+  { id: 'volley',   unit: 'archer', name: 'Blessed Volley',  cost: { mana: 15000 },  desc: 'Archer damage x2.' },
+  { id: 'hawk',     unit: 'archer', name: 'Hawk Companions', cost: { mana: 45000 },  desc: 'Archers deal +2% damage per Zone reached this run.' },
+  /* ballistae */
+  { id: 'ironclad', unit: 'turret', name: 'Ironclad Rune',   cost: { mana: 40000 },  desc: 'Ballista & Golem damage x1.5.' },
+  { id: 'warmachine', unit: 'turret', name: 'War Machine',   cost: { mana: 180000 }, desc: 'Ballistae deal +0.5% damage per building standing in the city.' },
+  /* cleric */
+  { id: 'warhymn',  unit: 'cleric', name: 'War Hymn',        cost: { mana: 100000 }, desc: 'Cleric damage x2.' },
+  { id: 'masshymn', unit: 'cleric', name: 'Mass Hymns',      cost: { mana: 300000 }, desc: 'Clerics deal +3% damage per holy building (Temples, Monasteries, Cathedrals, Shrines).' },
+  /* golem */
+  { id: 'stonechoir', unit: 'golem', name: 'Stone Choir',    cost: { mana: 90000 },  desc: 'Golem deals +2% damage per stone building (Quarries, Stonecutters, Deep Mines, Crystal Mines).' },
+  /* dragon */
+  { id: 'dragonsoul', unit: 'dragon', name: 'Dragon Soul',   cost: { mana: 250000 }, desc: 'Dragon damage x1.5.' },
+  { id: 'wyrmpact', unit: 'dragon', name: 'Wyrm Pact',       cost: { mana: 600000 }, desc: 'Dragons deal DOUBLE damage at night.' },
+  /* walls */
+  { id: 'midas',    unit: 'walls',  name: 'Midas Curse',     cost: { mana: 6500 },   desc: '+50% gold from kills.' },
+  { id: 'kingsbanner', unit: 'walls', name: 'Banner of Kings', cost: { mana: 70000 }, desc: 'Gold per kill +1% per Wall level.' },
 ];
 
 /* ---------------- ITEMS ----------------
@@ -579,116 +663,206 @@ function monsterFor(zone, idx) {
 }
 
 /* ---------------- ASCENSION: THE AGES TREE ----------------
-   Crown Sigils: floor(sqrt(lifetime gold / 3e6)), cumulative.
-   The tree spans 4 ERAS. Era gates require a number of owned
+   Crown Sigils: floor((lifetime gold / SIGIL_BASE) ^ SIGIL_EXP),
+   cumulative. Much slower than the old sqrt — Sigils stay rare
+   and precious deep into the lategame.
+   The tree spans 6 ERAS. Era gates require a number of owned
    nodes (needNodes) + sigils, and upgrade the kingsroads on the
    map. Everything can eventually be bought out.                */
 const SIGIL_BASE = 3e6;
+const SIGIL_EXP = 0.30;            // was sqrt (0.5) — dramatically slower now
 
 function sigilsFromLifetime(lifetimeGold) {
-  return Math.floor(Math.sqrt(lifetimeGold / SIGIL_BASE));
+  return Math.floor(Math.pow(Math.max(0, lifetimeGold) / SIGIL_BASE, SIGIL_EXP));
 }
 
-const ERA_NAMES = ['Age of Wood', 'Age of Stone', 'Age of Iron', 'Age of Aether'];
+const ERA_NAMES = ['Age of Wood', 'Age of Stone', 'Age of Iron', 'Age of Gold', 'Age of Storms', 'Age of Aether'];
 
 /* ---- THE AGES TREE: solar-system layout ----
-   Center = The Crown. FIVE branches radiate outward; eras are
+   Center = The Crown. SEVEN branches radiate outward; eras are
    concentric rings. Era gates sit ON the ring and act as starter
    nodes: every branch of that era chains from the gate.          */
 const TREE_BRANCHES = {
-  war:  { name: 'War',        angle: -90 },
-  pros: { name: 'Prosperity', angle: -18 },
-  for:  { name: 'Fortune',    angle: 54 },
-  mys:  { name: 'Mysticism',  angle: 126 },
-  ind:  { name: 'Industry',   angle: 198 },
+  war:    { name: 'War',        angle: -90 },
+  pros:   { name: 'Prosperity', angle: -90 + 360 / 7 },
+  for:    { name: 'Fortune',    angle: -90 + 2 * 360 / 7 },
+  mys:    { name: 'Mysticism',  angle: -90 + 3 * 360 / 7 },
+  ind:    { name: 'Industry',   angle: -90 + 4 * 360 / 7 },
+  crown:  { name: 'Sovereignty', angle: -90 + 5 * 360 / 7 },
+  spirit: { name: 'Spirit',     angle: -90 + 6 * 360 / 7 },
 };
-const ERA_RING_R = [0, 430, 800, 1170];     // gate ring radius (era 2..4)
-const ERA_NODE_R0 = [150, 530, 900, 1270];  // first node radius per era
+const ERA_RING_R = [0, 430, 800, 1170, 1540, 1910];      // gate ring radius (era 2..6)
+const ERA_NODE_R0 = [150, 530, 900, 1270, 1640, 2010];   // first node radius per era
 const TREE_NODE_STEP = 105;
 
-/* node helper: n(id, era, branch, step, name, cost, requiresPrev, desc) */
+/* node costs per era per step — the incline gets BRUTAL in the
+   outer rings, because Sigil masters scale off every one earned */
+const ERA_NODE_COST = [
+  [1, 2, 3],
+  [8, 12, 16],
+  [30, 45, 70],
+  [200, 320, 500],
+  [1200, 2000, 3200],
+  [8000, 13000, 21000],
+];
+const ERA_GATE_COST = [0, 10, 40, 200, 1200, 8000];
+const ERA_GATE_NEED = [0, 8, 22, 40, 60, 82];
+
+/* node helper: n(id, era, branch, step, name, desc) — cost from ERA_NODE_COST */
 const PRESTIGE_TREE = (() => {
   const T = [];
-  const n = (id, era, branch, step, name, cost, desc) => {
+  const n = (id, era, branch, step, name, desc) => {
     const requires = step === 0
       ? (era === 1 ? null : 'era' + era)
       : T[T.length - 1].id; // previous node in this chain
-    T.push({ id, era, branch, step, name, cost, requires, desc });
+    T.push({ id, era, branch, step, name, cost: ERA_NODE_COST[era - 1][step], requires, desc });
   };
-  const gate = (id, era, cost, needNodes, name, desc) => {
-    T.push({ id, era, branch: 'gate', gate: true, needNodes, cost, requires: era === 2 ? null : 'era' + (era - 1), name, desc });
+  const gate = (id, era, name, desc) => {
+    T.push({ id, era, branch: 'gate', gate: true, needNodes: ERA_GATE_NEED[era - 1], cost: ERA_GATE_COST[era - 1], requires: era === 2 ? null : 'era' + (era - 1), name, desc: desc + ' (Requires ' + ERA_GATE_NEED[era - 1] + ' nodes owned)' });
   };
 
   /* ===== ERA 1 — AGE OF WOOD ===== */
-  n('war1', 1, 'war', 0, 'Sharp Blades', 1, 'Click damage x2.');
-  n('war2', 1, 'war', 1, 'Veteran Mages', 2, 'Mage damage +50%.');
-  n('war3', 1, 'war', 2, 'Siege Doctrine', 3, 'Ballista & Wall damage +50%.');
-  n('pros1', 1, 'pros', 0, 'Royal Treasury', 1, 'Start each run with 500 Gold, 25 Wood and 25 Stone. (Granted immediately when bought!)');
-  n('pros2', 1, 'pros', 1, 'Trade Routes', 2, 'Buildings produce +25% Gold.');
-  n('pros3', 1, 'pros', 2, 'Tax Reform', 3, 'All building costs -10%.');
-  n('for1', 1, 'for', 0, 'Keen Eyes', 1, 'Item drop chance +20%.');
-  n('for2', 1, 'for', 1, 'Treasure Maps', 2, 'Chests spawn 25% more often and stay 2s longer.');
-  n('for3', 1, 'for', 2, 'Collector', 3, 'ALL item values +10%.');
-  n('mys1', 1, 'mys', 0, 'Mana Font', 1, 'Mana production +50%.');
-  n('mys2', 1, 'mys', 1, 'Arcane Library', 2, 'Mage Skills cost 50% less Mana.');
-  n('mys3', 1, 'mys', 2, 'Spirit Hands', 4, 'Ghostly hands click the enemy 2 times per second.');
-  n('ind1', 1, 'ind', 0, 'Royal Charter', 1, 'Start each run with 5 Farms, 2 Lumber Mills and 2 Quarries. (Granted immediately when bought!)');
-  n('ind2', 1, 'ind', 1, 'Sturdy Axes', 2, 'Wood production +25%.');
-  n('ind3', 1, 'ind', 2, 'Deep Veins', 3, 'Stone production +25%.');
+  n('war1', 1, 'war', 0, 'Sharp Blades', 'Click damage x2.');
+  n('war2', 1, 'war', 1, 'Veteran Mages', 'Mage damage +50%.');
+  n('war3', 1, 'war', 2, 'Siege Doctrine', 'Ballista & Wall damage +50%.');
+  n('pros1', 1, 'pros', 0, 'Royal Treasury', 'Start each run with 500 Gold, 25 Wood and 25 Stone. (Granted immediately when bought!)');
+  n('pros2', 1, 'pros', 1, 'Trade Routes', 'Buildings produce +25% Gold.');
+  n('pros3', 1, 'pros', 2, 'Tax Reform', 'All building costs -10%.');
+  n('for1', 1, 'for', 0, 'Keen Eyes', 'Item drop chance +20%.');
+  n('for2', 1, 'for', 1, 'Treasure Maps', 'Chests spawn 25% more often and stay 2s longer.');
+  n('for3', 1, 'for', 2, 'Collector', 'ALL item values +10%.');
+  n('mys1', 1, 'mys', 0, 'Mana Font', 'Mana production +50%.');
+  n('mys2', 1, 'mys', 1, 'Arcane Library', 'Arcane Skills cost 50% less Mana.');
+  n('mysn1', 1, 'mys', 2, 'Rune Wards', 'Mana production +50%.');
+  n('ind1', 1, 'ind', 0, 'Royal Charter', 'Start each run with 5 Farms, 2 Lumber Mills and 2 Quarries. (Granted immediately when bought!)');
+  n('ind2', 1, 'ind', 1, 'Sturdy Axes', 'Wood production +25%.');
+  n('ind3', 1, 'ind', 2, 'Deep Veins', 'Stone production +25%.');
+  n('crown1', 1, 'crown', 0, 'Royal Ledger', '+2% ALL gold per Ascension performed.');
+  n('crown2', 1, 'crown', 1, 'Sigil Tithe', '+0.5% ALL production & bounties per UNSPENT Crown Sigil (cap +100%).');
+  n('crown3', 1, 'crown', 2, 'Crown Authority', '+15% ALL gold per Era gate owned.');
+  n('spirit1', 1, 'spirit', 0, 'Spirit Hands', 'Ghostly hands click the enemy 2 times per second.');
+  n('spirit2', 1, 'spirit', 1, 'Nimble Spirits', 'Spirit Hands click +1 more time per second.');
+  n('spirit3', 1, 'spirit', 2, 'Spirit Focus', 'Spirit clicks deal +50% damage.');
 
   /* ===== GATE + ERA 2 — AGE OF STONE ===== */
-  gate('era2', 2, 10, 6, 'Age of Stone', '+25% ALL gold. The kingsroads are gravelled. Every Age of Stone branch starts here. (Requires 6 nodes owned)');
-  n('war4', 2, 'war', 0, 'Crossbows', 8, 'Archer damage x2.');
-  n('war5', 2, 'war', 1, 'Steel Plate', 12, 'Click damage x2.');
-  n('war6', 2, 'war', 2, 'Drill Sergeants', 16, 'ALL unit damage +25%.');
-  n('pros4', 2, 'pros', 0, 'Stone Granaries', 8, 'Buildings produce +30% Gold.');
-  n('pros5', 2, 'pros', 1, 'Royal Highways', 12, '+20% ALL gold. Trade moves faster on good roads.');
-  n('pros6', 2, 'pros', 2, 'Guild Charters', 16, 'All building costs another -10%.');
-  n('for4', 2, 'for', 0, 'Quality Smithing', 8, '25% of item drops come one tier higher.');
-  n('for5', 2, 'for', 1, "Magpie's Instinct", 12, 'Item drop chance +30%.');
-  n('for6', 2, 'for', 2, 'Boss Trophies', 16, 'Bosses drop items twice as often.');
-  n('mys4', 2, 'mys', 0, 'Mana Springs', 8, 'Mana production +50%.');
-  n('mys5', 2, 'mys', 1, 'Eternal Flame', 12, 'Mage damage x2.');
-  n('mys6', 2, 'mys', 2, 'Astral Clock', 16, 'Day gold bonus AND night drop bonus +50% stronger.');
-  n('ind4', 2, 'ind', 0, 'Runed Quarries', 8, 'Wood & Stone production +50%.');
-  n('ind5', 2, 'ind', 1, "Sawyers' Guild", 12, 'Wood production +50%.');
-  n('ind6', 2, 'ind', 2, "Masons' Guild", 16, 'Stone production +50%.');
+  gate('era2', 2, 'Age of Stone', '+25% ALL gold. The kingsroads are gravelled. Every Age of Stone branch starts here.');
+  n('war4', 2, 'war', 0, 'Crossbows', 'Archer damage x2.');
+  n('war5', 2, 'war', 1, 'Steel Plate', 'Click damage x2.');
+  n('war6', 2, 'war', 2, 'Drill Sergeants', 'ALL unit damage +25%.');
+  n('pros4', 2, 'pros', 0, 'Stone Granaries', 'Buildings produce +30% Gold.');
+  n('pros5', 2, 'pros', 1, 'Royal Highways', '+20% ALL gold. Trade moves faster on good roads.');
+  n('pros6', 2, 'pros', 2, 'Guild Charters', 'All building costs another -10%.');
+  n('for4', 2, 'for', 0, 'Quality Smithing', '25% of item drops come one tier higher.');
+  n('for5', 2, 'for', 1, "Magpie's Instinct", 'Item drop chance +30%.');
+  n('for6', 2, 'for', 2, 'Boss Trophies', 'Bosses drop items twice as often.');
+  n('mys4', 2, 'mys', 0, 'Mana Springs', 'Mana production +50%.');
+  n('mys5', 2, 'mys', 1, 'Eternal Flame', 'Mage damage x2.');
+  n('mys6', 2, 'mys', 2, 'Astral Clock', 'Day gold bonus AND night drop bonus +50% stronger.');
+  n('ind4', 2, 'ind', 0, 'Runed Quarries', 'Wood & Stone production +50%.');
+  n('ind5', 2, 'ind', 1, "Sawyers' Guild", 'Wood production +50%.');
+  n('ind6', 2, 'ind', 2, "Masons' Guild", 'Stone production +50%.');
+  n('crown4', 2, 'crown', 0, 'Banking Houses', 'MASTER: +1% ALL production & bounties per Crown Sigil ever earned.');
+  n('crown5', 2, 'crown', 1, 'Pending Glory', '+3% ALL gold per PENDING Sigil (cap +150%).');
+  n('crown6', 2, 'crown', 2, 'Sigil Polish', 'Per-Sigil MASTER bonuses are 25% stronger.');
+  n('spirit4', 2, 'spirit', 0, 'Poltergeist Pack', 'Spirit Hands click +2 more times per second.');
+  n('spirit5', 2, 'spirit', 1, 'Spectral Edge', 'Spirit clicks can CRIT.');
+  n('spirit6', 2, 'spirit', 2, 'Ghostly Discipline', 'Spirit clicks deal another +50% damage.');
 
   /* ===== GATE + ERA 3 — AGE OF IRON ===== */
-  gate('era3', 3, 25, 18, 'Age of Iron', '+50% ALL gold. The kingsroads are cobbled. Every Age of Iron branch starts here. (Requires 18 nodes owned)');
-  n('war7', 3, 'war', 0, 'Cannons', 25, 'Ballista damage x2.');
-  n('war8', 3, 'war', 1, 'Holy Crusade', 35, 'Cleric damage x2.');
-  n('war9', 3, 'war', 2, 'Heroic Saga', 50, "The Hero's leadership aura is 50% stronger.");
-  n('pros7', 3, 'pros', 0, 'Banking Houses', 25, 'MASTER: +1% ALL production & bounties per Crown Sigil ever earned.');
-  n('pros8', 3, 'pros', 1, 'Trade Empire', 35, '+40% ALL gold.');
-  n('pros9', 3, 'pros', 2, 'Golden Age', 50, 'MASTER: another +1% ALL production & bounties per Sigil ever earned.');
-  n('for7', 3, 'for', 0, 'Mystic Forging', 25, 'Item drops have a 50% chance to roll a random AFFIX (second effect at half value).');
-  n('for8', 3, 'for', 1, 'Star Metal', 35, 'ALL item values +25%.');
-  n('for9', 3, 'for', 2, 'Master Smith', 50, '50% of item drops come one tier higher.');
-  n('mys7', 3, 'mys', 0, 'Leyline Network', 25, 'Mana production x2.');
-  n('mys8', 3, 'mys', 1, 'Storm Callers', 35, 'Mage damage x2.');
-  n('mys9', 3, 'mys', 2, 'Lunar Covenant', 50, 'Night item-drop bonus doubled AND Mana production +25%.');
-  n('ind7', 3, 'ind', 0, 'Industrial Mills', 25, 'ALL production +25% (Gold, Wood, Stone, Mana).');
-  n('ind8', 3, 'ind', 1, 'Conveyor Carts', 35, 'Wood & Stone production +50%.');
-  n('ind9', 3, 'ind', 2, 'Land Surveys', 50, 'District land deeds cost -25%.');
+  gate('era3', 3, 'Age of Iron', '+50% ALL gold. The kingsroads are cobbled. Every Age of Iron branch starts here.');
+  n('war7', 3, 'war', 0, 'Cannons', 'Ballista damage x2.');
+  n('war8', 3, 'war', 1, 'Holy Crusade', 'Cleric damage x2.');
+  n('war9', 3, 'war', 2, 'Heroic Saga', "The Hero's leadership aura is 50% stronger.");
+  n('prosi1', 3, 'pros', 0, 'Caravan Network', '+30% ALL gold.');
+  n('pros8', 3, 'pros', 1, 'Trade Empire', '+40% ALL gold.');
+  n('prosi2', 3, 'pros', 2, 'Royal Monopoly', 'All building costs another -10%.');
+  n('for7', 3, 'for', 0, 'Mystic Forging', 'Item drops have a 50% chance to roll a random AFFIX (second effect at half value).');
+  n('for8', 3, 'for', 1, 'Star Metal', 'ALL item values +25%.');
+  n('for9', 3, 'for', 2, 'Master Smith', '50% of item drops come one tier higher.');
+  n('mys7', 3, 'mys', 0, 'Leyline Network', 'Mana production x2.');
+  n('mys8', 3, 'mys', 1, 'Storm Callers', 'Mage damage x2.');
+  n('mys9', 3, 'mys', 2, 'Lunar Covenant', 'Night item-drop bonus doubled AND Mana production +25%.');
+  n('ind7', 3, 'ind', 0, 'Industrial Mills', 'ALL production +25% (Gold, Wood, Stone, Mana).');
+  n('ind8', 3, 'ind', 1, 'Conveyor Carts', 'Wood & Stone production +50%.');
+  n('ind9', 3, 'ind', 2, 'Land Surveys', 'District land deeds cost -25%.');
+  n('crown7', 3, 'crown', 0, 'Golden Age', 'MASTER: another +1% ALL production & bounties per Sigil ever earned.');
+  n('crown8', 3, 'crown', 1, 'Twin Tithes', 'Sigil Tithe & Pending Glory caps are DOUBLED.');
+  n('crown9', 3, 'crown', 2, 'Spent Splendor', '+0.2% ALL production & bounties per Sigil SPENT on this tree.');
+  n('spirit7', 3, 'spirit', 0, 'Spirit Legion', 'Spirit Hands click +3 more times per second.');
+  n('spirit8', 3, 'spirit', 1, 'Haunting Echoes', 'Spirit clicks deal +100% damage.');
+  n('spirit9', 3, 'spirit', 2, 'Restless Night', 'Spirit Hands click TWICE as fast at night.');
 
-  /* ===== GATE + ERA 4 — AGE OF AETHER ===== */
-  gate('era4', 4, 60, 34, 'Age of Aether', '+100% ALL gold. The kingsroads glow with aether. The final ring. (Requires 34 nodes owned)');
-  n('war10', 4, 'war', 0, 'Aether Weapons', 70, 'ALL unit damage x1.5.');
-  n('war11', 4, 'war', 1, 'Dragon Lords', 90, 'Dragon damage x2.');
-  n('war12', 4, 'war', 2, 'Avatar of War', 120, 'Clicks deal +25% of your idle DPS (stacks with Meteor Brand).');
-  n('pros10', 4, 'pros', 0, 'Aether Economy', 70, 'ALL gold x1.5.');
-  n('pros11', 4, 'pros', 1, 'Philosopher Kings', 90, 'All building costs another -15%.');
-  n('pros12', 4, 'pros', 2, 'Golden Aeon', 120, 'MASTER: another +2% ALL production & bounties per Sigil ever earned.');
-  n('for10', 4, 'for', 0, 'Master Forging', 70, 'Affixes are guaranteed on drops and 75% value.');
-  n('for11', 4, 'for', 1, 'Twin Drops', 90, 'Item drops have a 25% chance to be doubled.');
-  n('for12', 4, 'for', 2, 'Artificer God', 120, 'ALL item values another +50%.');
-  n('mys10', 4, 'mys', 0, 'Aether Mind', 70, 'Mana production x2.');
-  n('mys11', 4, 'mys', 1, 'Archmage Ascendant', 90, 'Mage damage x2.');
-  n('mys12', 4, 'mys', 2, 'Spirit Legion', 120, 'Spirit Hands click 6 times per second and can CRIT.');
-  n('ind10', 4, 'ind', 0, 'Aether Saws', 70, 'Wood production x2.');
-  n('ind11', 4, 'ind', 1, 'Aether Drills', 90, 'Stone production x2.');
-  n('ind12', 4, 'ind', 2, 'World Engine', 120, 'ALL production another +25%.');
+  /* ===== GATE + ERA 4 — AGE OF GOLD ===== */
+  gate('era4', 4, 'Age of Gold', '+75% ALL gold. The kingsroads are paved in marble. Every Age of Gold branch starts here.');
+  n('warg1', 4, 'war', 0, 'Gilded Arms', 'ALL unit damage +50%.');
+  n('warg2', 4, 'war', 1, 'Golden Legions', 'Archer & Ballista damage x2.');
+  n('warg3', 4, 'war', 2, 'Champion of Gold', 'Click damage x2.');
+  n('prosg1', 4, 'pros', 0, 'Gold Standard', 'ALL gold x1.5.');
+  n('prosg2', 4, 'pros', 1, "World's Fair", 'ALL production +25%.');
+  n('prosg3', 4, 'pros', 2, 'Royal Bounties', 'Gold per kill +50%.');
+  n('forg1', 4, 'for', 0, 'Gilded Loot', 'ALL item values +30%.');
+  n('forg2', 4, 'for', 1, 'Affix Fusion', 'FORGE UNLOCK: fuse two same-tier items with DIFFERENT affixes into one item carrying BOTH.');
+  n('forg3', 4, 'for', 2, 'Deep Pockets', 'Item drop chance +40%.');
+  n('mysg1', 4, 'mys', 0, 'Gold-Threaded Robes', 'Mana production x2.');
+  n('mysg2', 4, 'mys', 1, 'Sun Sigils', 'Day gold bonus another +100% stronger.');
+  n('mysg3', 4, 'mys', 2, 'Arcane Bazaar', 'Arcane Skills cost another 50% less Mana.');
+  n('indg1', 4, 'ind', 0, 'Golden Mills', 'Wood & Stone production +75%.');
+  n('indg2', 4, 'ind', 1, 'Gilded Lumber', 'Wood production x2.');
+  n('indg3', 4, 'ind', 2, 'Marble Quarries', 'Stone production x2.');
+  n('crown10', 4, 'crown', 0, 'Golden Aeon', 'MASTER: another +2% ALL production & bounties per Sigil ever earned.');
+  n('crown11', 4, 'crown', 1, 'Imperial Decree', 'Era-gate gold bonuses are DOUBLED.');
+  n('crown12', 4, 'crown', 2, 'Dynasty', 'Another +5% ALL gold per Ascension performed.');
+  n('spiritg1', 4, 'spirit', 0, 'Wraith Captains', 'Spirit Hands click +4 more times per second.');
+  n('spiritg2', 4, 'spirit', 1, 'Golden Geists', 'Spirit clicks deal +150% damage.');
+  n('spiritg3', 4, 'spirit', 2, 'Soul Harvest', 'Spirit CRITS deal x5 damage (instead of x3).');
+
+  /* ===== GATE + ERA 5 — AGE OF STORMS ===== */
+  gate('era5', 5, 'Age of Storms', '+100% ALL gold. Lightning dances along the kingsroads. Every Age of Storms branch starts here.');
+  n('wars1', 5, 'war', 0, 'Storm Blades', 'ALL unit damage +50%.');
+  n('wars2', 5, 'war', 1, 'Thunder Choir', 'Cleric & Golem damage x2.');
+  n('wars3', 5, 'war', 2, 'Eye of the Storm', 'Crit chance +10% (absolute) and crits deal x4 damage.');
+  n('pross1', 5, 'pros', 0, 'Storm Markets', 'ALL gold x1.5.');
+  n('pross2', 5, 'pros', 1, 'Philosopher Kings', 'All building costs another -15%.');
+  n('pross3', 5, 'pros', 2, 'Tempest Trade', 'ALL production +30%.');
+  n('fors1', 5, 'for', 0, 'Storm Salvage', '20% of item drops come TWO tiers higher.');
+  n('fors2', 5, 'for', 1, 'Twin Drops', 'Item drops have a 25% chance to be doubled.');
+  n('fors3', 5, 'for', 2, 'Tempered Affixes', 'Affixes carry FULL value (100%).');
+  n('myss1', 5, 'mys', 0, 'Storm Mana', 'Mana production x2.');
+  n('myss2', 5, 'mys', 1, 'Maelstrom', 'Mage damage x2.');
+  n('myss3', 5, 'mys', 2, "Night's Embrace", 'Night bounty AND night drop bonuses +50% stronger.');
+  n('inds1', 5, 'ind', 0, 'Storm Engines', 'ALL production +25%.');
+  n('inds2', 5, 'ind', 1, 'Lightning Saws', 'Wood production x2.');
+  n('inds3', 5, 'ind', 2, 'Thunder Drills', 'Stone production x2.');
+  n('crown13', 5, 'crown', 0, 'Eternal Throne', 'MASTER: another +3% ALL production & bounties per Sigil ever earned.');
+  n('crown14', 5, 'crown', 1, 'Crown of Crowns', 'Per-Sigil MASTER bonuses another +50% stronger.');
+  n('crown15', 5, 'crown', 2, 'Auric Memory', 'Lifetime gold counts +25% higher for Sigil gain.');
+  n('spirits1', 5, 'spirit', 0, 'Geist Storm', 'Spirit Hands click +6 more times per second.');
+  n('spirits2', 5, 'spirit', 1, 'Spirit Avatar', 'Each spirit click also deals +10% of your idle DPS.');
+  n('spirits3', 5, 'spirit', 2, 'Deathless Vigil', 'Spirit crit chance +15% (absolute).');
+
+  /* ===== GATE + ERA 6 — AGE OF AETHER ===== */
+  gate('era6', 6, 'Age of Aether', '+150% ALL gold. The kingsroads glow with aether. The final ring.');
+  n('wara1', 6, 'war', 0, 'Aether Weapons', 'ALL unit damage x1.5.');
+  n('wara2', 6, 'war', 1, 'Dragon Lords', 'Dragon damage x2.');
+  n('wara3', 6, 'war', 2, 'Avatar of War', 'Clicks deal +25% of your idle DPS (stacks with Meteor Brand).');
+  n('prosa1', 6, 'pros', 0, 'Aether Economy', 'ALL gold x2.');
+  n('prosa2', 6, 'pros', 1, 'Infinite Vaults', 'ALL gold x2.');
+  n('prosa3', 6, 'pros', 2, 'Economy of Light', 'ALL production +50%.');
+  n('fora1', 6, 'for', 0, 'Master Forging', 'Affixes are GUARANTEED on every drop.');
+  n('fora2', 6, 'for', 1, 'Artificer God', 'ALL item values another +50%.');
+  n('fora3', 6, 'for', 2, 'Aether Reliquary', 'ALL item drops come one tier higher (stacks with other tier-ups).');
+  n('mysa1', 6, 'mys', 0, 'Aether Mind', 'Mana production x2.');
+  n('mysa2', 6, 'mys', 1, 'Archmage Ascendant', 'Mage damage x2.');
+  n('mysa3', 6, 'mys', 2, 'Mana Singularity', 'Mana production x3.');
+  n('inda1', 6, 'ind', 0, 'Aether Saws', 'Wood production x2.');
+  n('inda2', 6, 'ind', 1, 'Aether Drills', 'Stone production x2.');
+  n('inda3', 6, 'ind', 2, 'World Engine', 'ALL production +25% AND building costs another -10%.');
+  n('crown16', 6, 'crown', 0, 'Apotheosis', 'MASTER: another +5% ALL production & bounties per Sigil ever earned.');
+  n('crown17', 6, 'crown', 1, 'The Crown Remembers', 'Carry 1% of your Gold through each Ascension.');
+  n('crown18', 6, 'crown', 2, 'Sovereign of Ages', 'ALL production & bounties x2.');
+  n('spirita1', 6, 'spirit', 0, 'Legion Eternal', 'Spirit Hands click rate DOUBLED.');
+  n('spirita2', 6, 'spirit', 1, 'Spirit Sovereign', 'Spirit clicks deal +300% damage.');
+  n('spirita3', 6, 'spirit', 2, 'One With the Ghosts', 'YOUR clicks gain all spirit damage bonuses.');
 
   return T;
 })();

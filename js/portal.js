@@ -106,6 +106,7 @@ function portalEnsure(s) {
   /* deployment: 4 grid slots — 0,1 = FRONT row, 2,3 = BACK row */
   p.team = normalizePortalTeam(Array.isArray(p.team) ? p.team : []);
   if (p.flaskArmed === undefined) p.flaskArmed = false; // Aether Flask queued for next battle
+  if (p.auto === undefined) p.auto = false;             // auto-continue after victories
   return s;
 }
 
@@ -194,6 +195,7 @@ function portalEnemyTeam(stageN) {
 
 let portalTimer = null;
 let portalScreen = 'lobby';
+let portalAutoToken = 0;   // cancels stale auto-continue timers
 let portalNext = null;     // pre-rolled enemy team for the coming stage
 let portalTeam = [];       // selected unit ids (max 4)
 let battle = null;         // live battle object
@@ -467,6 +469,14 @@ function renderPortalLobby() {
   start.disabled = !portalTeam.some(Boolean);
   start.onclick = portalStartBattle;
   secT.appendChild(start);
+
+  const auto = document.createElement('button');
+  auto.id = 'pl-autobtn';
+  auto.className = 'pl-btn' + (p.auto ? ' on' : '');
+  auto.textContent = p.auto ? '♻ AUTO MODE: ON' : '♻ AUTO MODE: OFF';
+  auto.title = 'After each victory the next battle starts by itself. Card picks still wait for you; a defeat stops the chain.';
+  auto.onclick = () => { p.auto = !p.auto; renderPortalLobby(); };
+  secT.appendChild(auto);
 
   const note = document.createElement('div');
   note.className = 'pl-note';
@@ -884,6 +894,23 @@ function showPortalResult(won, lines, cardStage) {
   btn.textContent = cardStage ? 'CHOOSE A RIFT CARD' : 'CONTINUE';
   btn.onclick = () => { cardStage ? showCardPick() : showPortalScreen('lobby'); };
   box.appendChild(btn);
+
+  /* AUTO MODE: victories roll straight into the next stage */
+  if (won && state.portal.auto && !cardStage) {
+    const note = document.createElement('div');
+    note.className = 'pr-lines';
+    note.innerHTML = '<span class="dim">♻ AUTO — the next battle begins in a moment…</span>';
+    box.appendChild(note);
+    btn.textContent = 'STOP AUTO (lobby)';
+    const myToken = ++portalAutoToken;
+    btn.onclick = () => { portalAutoToken++; showPortalScreen('lobby'); };
+    setTimeout(() => {
+      if (myToken === portalAutoToken && portalScreen === 'result' && !battle &&
+          state.portal.auto && !$('portal-modal').classList.contains('hidden')) {
+        portalStartBattle();
+      }
+    }, 1200);
+  }
   showPortalScreen('result');
   if (typeof save === 'function') save();
 }
@@ -913,7 +940,8 @@ function showCardPick() {
     el.onclick = () => {
       state.portal.cards.push(card.id);
       toast('Rift Card: ' + card.name + '!');
-      showPortalScreen('lobby');
+      if (state.portal.auto) portalStartBattle(); // auto rolls on after the pick
+      else showPortalScreen('lobby');
       if (typeof save === 'function') save();
     };
     row.appendChild(el);

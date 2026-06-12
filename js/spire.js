@@ -64,9 +64,12 @@ function spMaxDx(dyUp) {
   return Math.max(40, vx * t * 0.85);
 }
 
+const SPIRE_WALL_M = 46; // clear channel at both walls — room for wall-bounce play
+
 function spirePlats() {
   if (SPIRE_PLATS) return SPIRE_PLATS;
   const rng = mulberry32(20260611);
+  const M = SPIRE_WALL_M;
   const plats = [{ x: 0, y: SPIRE_H - 24, w: SPIRE_W }]; // the floor
   let prev = plats[0];
   while (prev.y > 620) {
@@ -75,16 +78,21 @@ function spirePlats() {
     const ny = prev.y - gap;
     const w = Math.max(33, (130 - 75 * t) * 0.75 + rng() * 15);
     /* every path platform stays inside the physics envelope of the previous;
-       the 22px wall margin always leaves room to slip around the sides */
+       the wall margin always leaves room to slip (or bounce) around the sides */
     const reach = spMaxDx(gap) + (prev.w + w) / 2 - 12;
     const cx = prev.x + prev.w / 2 + (rng() * 2 - 1) * reach;
-    const nx = Math.min(SPIRE_W - w - 22, Math.max(22, cx - w / 2));
+    const nx = Math.min(SPIRE_W - w - M, Math.max(M, cx - w / 2));
     const plat = { x: nx, y: ny, w };
     plats.push(plat);
-    if (rng() < 0.45) {                              // a decoy ledge — now also an OBSTACLE
-      const w2 = Math.max(33, (110 - 60 * t) * 0.75);
-      const x2 = 22 + rng() * (SPIRE_W - w2 - 44);
-      if (Math.abs(x2 - nx) > 110) plats.push({ x: x2, y: ny - 18 - rng() * 30, w: w2 });
+    /* extra ledges — denser air: decoys, perches, even SAME-LEVEL twins */
+    const extras = rng() < 0.85 ? (rng() < 0.35 ? 2 : 1) : 0;
+    for (let k = 0; k < extras; k++) {
+      const w2 = Math.max(26, (100 - 55 * t) * 0.75 + rng() * 12);
+      const x2 = M + rng() * (SPIRE_W - w2 - 2 * M);
+      const sameLevel = rng() < 0.5;
+      const y2 = sameLevel ? ny : ny - 14 - rng() * 34;
+      /* never butt up against the path platform of this level */
+      if (x2 > nx + w + 26 || x2 + w2 < nx - 26) plats.push({ x: x2, y: y2, w: w2 });
     }
     prev = plat;
   }
@@ -95,7 +103,7 @@ function spirePlats() {
     const reach = spMaxDx(prev.y - ny) + (prev.w + w) / 2 - 12;
     const dir = (SPIRE_W / 2 - (prev.x + prev.w / 2)) > 0 ? 1 : -1;
     const cx = prev.x + prev.w / 2 + dir * Math.min(reach, Math.abs(SPIRE_W / 2 - (prev.x + prev.w / 2)));
-    const nx = Math.min(SPIRE_W - w - 22, Math.max(22, cx - w / 2));
+    const nx = Math.min(SPIRE_W - w - M, Math.max(M, cx - w / 2));
     const plat = { x: nx, y: ny, w };
     plats.push(plat);
     prev = plat;

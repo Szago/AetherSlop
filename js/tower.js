@@ -8,7 +8,8 @@
    On-time hits deal more damage; misses wound the hero — he CAN
    die (10 minutes, same as a Rift defeat). Every floor slightly
    raises BPM & approach rate and shrinks the squares.
-   Rewards scale with the floor. Floors reset on Ascension.
+   Rewards scale with the floor. Floors PERSIST through Ascension —
+   the climb is once per save.
    ============================================================ */
 
 'use strict';
@@ -49,7 +50,7 @@ function towerBoss(floorN, clickDmg) {
 function towerEnsure(s) {
   if (!s.tower) s.tower = {};
   const t = s.tower;
-  if (t.floor === undefined) t.floor = 0;   // floors cleared this ascension
+  if (t.floor === undefined) t.floor = 0;   // floors cleared (kept through ascensions)
   if (t.best === undefined) t.best = 0;
   if (t.wins === undefined) t.wins = 0;
   if (t.losses === undefined) t.losses = 0;

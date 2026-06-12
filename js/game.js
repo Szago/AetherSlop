@@ -148,16 +148,23 @@ function effItemValue(t, tier) {
   let m = 1;
   if (hasTree('for3')) m *= 1.10;   // Collector
   if (hasTree('for8')) m *= 1.25;   // Star Metal
-  if (hasTree('for12')) m *= 1.5;   // Artificer God
+  if (hasTree('forg1')) m *= 1.30;  // Gilded Loot
+  if (hasTree('fora2')) m *= 1.5;   // Artificer God
   return itemValue(t, tier) * m;
 }
 
 function affixFactor() {
-  return hasTree('for10') ? 0.75 : 0.5;
+  return hasTree('fors3') ? 1 : hasTree('fora1') ? 0.75 : 0.5;
 }
 
+/* an item can carry multiple affixes ("a+b" in keys) after Affix Fusion */
+function affixList(a) { return a ? String(a).split('+') : []; }
+function affixKey(list) { return list.slice().sort().join('+'); }
+
 function itemName(t, tier, a) {
-  return ITEMS[t].name + ' ' + tierName(tier) + (a ? ' of ' + AFFIX_NAMES[a] : '');
+  const list = affixList(a);
+  return ITEMS[t].name + ' ' + tierName(tier) +
+    (list.length ? ' of ' + list.map(x => AFFIX_NAMES[x]).join(' & ') : '');
 }
 
 /* a unit's items only work if the unit actually exists.
@@ -177,7 +184,8 @@ function equipBonus() {
     for (const it of state.equip[uid]) {
       if (!it) continue;
       E[ITEMS[it.t].eff] += effItemValue(it.t, it.tier);
-      if (it.a && ITEMS[it.a]) E[ITEMS[it.a].eff] += effItemValue(it.a, it.tier) * affixFactor();
+      for (const a of affixList(it.a))
+        if (ITEMS[a]) E[ITEMS[a].eff] += effItemValue(a, it.tier) * affixFactor();
     }
   }
   return E;
@@ -205,15 +213,28 @@ function calc() {
     (1 + 0.02 * bUp('barracks_drill')) * (1 + 0.05 * uUp('horn')) *
     (1 + 0.05 * bUp('trade_mercs')) * auraMult;
   allUnit *= 1 + 0.03 * (bCount('armory') + bCount('warcollege'));
+  allUnit *= 1 + 0.03 * bUp('college_officers') + 0.03 * bUp('granary_rations') +
+    0.05 * bUp('bank_bonds') + 0.10 * bUp('wonder_heroes');
   if (hasTree('war6')) allUnit *= 1.25;   // Drill Sergeants
-  if (hasTree('war10')) allUnit *= 1.5;   // Aether Weapons
+  if (hasTree('warg1')) allUnit *= 1.5;   // Gilded Arms
+  if (hasTree('wars1')) allUnit *= 1.5;   // Storm Blades
+  if (hasTree('wara1')) allUnit *= 1.5;   // Aether Weapons
 
-  // SIGIL MASTER MULTIPLIER: final factor on ALL production & bounties
+  // CROWN MASTER MULTIPLIER: final factor on ALL production & bounties
+  // (the Sovereignty branch — scales off Crown Sigils in every form)
   let sigilPct = 0;
-  if (hasTree('pros7')) sigilPct += 0.01;
-  if (hasTree('pros9')) sigilPct += 0.01;
-  if (hasTree('pros12')) sigilPct += 0.02;
-  const sigilMaster = 1 + sigilPct * state.sigilsEver;
+  if (hasTree('crown4')) sigilPct += 0.01;   // Banking Houses
+  if (hasTree('crown7')) sigilPct += 0.01;   // Golden Age
+  if (hasTree('crown10')) sigilPct += 0.02;  // Golden Aeon
+  if (hasTree('crown13')) sigilPct += 0.03;  // Eternal Throne
+  if (hasTree('crown16')) sigilPct += 0.05;  // Apotheosis
+  if (hasTree('crown6')) sigilPct *= 1.25;   // Sigil Polish
+  if (hasTree('crown14')) sigilPct *= 1.5;   // Crown of Crowns
+  let sigilMaster = 1 + sigilPct * state.sigilsEver;
+  const titheCap = hasTree('crown8') ? 2 : 1;                        // Twin Tithes
+  if (hasTree('crown2')) sigilMaster *= 1 + Math.min(1 * titheCap, 0.005 * state.sigils);
+  if (hasTree('crown9')) sigilMaster *= 1 + 0.002 * Math.max(0, state.sigilsEver - state.sigils);
+  if (hasTree('crown18')) sigilMaster *= 2;                          // Sovereign of Ages
   c.sigilMaster = sigilMaster;
 
   // global gold multiplier (applies to buildings AND kill bounties)
@@ -228,15 +249,29 @@ function calc() {
   goldMult *= 1 + DISTRICT_GOLD_BONUS * (state.districts.length - 1);
   goldMult *= 1 + E.gold / 100;
   if (state.spire && state.spire.crowned) goldMult *= 2; // Crown of the Silver Spire — forever
-  /* era gates & era prosperity nodes */
-  if (hasTree('era2')) goldMult *= 1.25;
-  if (hasTree('era3')) goldMult *= 1.5;
-  if (hasTree('era4')) goldMult *= 2;
+  /* era gates (Imperial Decree doubles their bonus part) */
+  const gateBoost = hasTree('crown11') ? 2 : 1;
+  const gateBonus = [0, 0, 0.25, 0.5, 0.75, 1, 1.5]; // by era
+  let gatesOwned = 0;
+  for (let e = 2; e <= 6; e++) if (hasTree('era' + e)) {
+    gatesOwned++;
+    goldMult *= 1 + gateBonus[e] * gateBoost;
+  }
+  /* prosperity & crown gold nodes */
   if (hasTree('pros5')) goldMult *= 1.2;
   if (hasTree('pros8')) goldMult *= 1.4;
-  if (hasTree('pros10')) goldMult *= 1.5;
-  /* day bonus: Shrines of Dawn + Astral Clock */
-  let dayBonus = (DAY_GOLD_BONUS + 0.03 * bCount('shrine')) * (hasTree('mys6') ? 1.5 : 1);
+  if (hasTree('prosi1')) goldMult *= 1.3;   // Caravan Network
+  if (hasTree('prosg1')) goldMult *= 1.5;   // Gold Standard
+  if (hasTree('pross1')) goldMult *= 1.5;   // Storm Markets
+  if (hasTree('prosa1')) goldMult *= 2;     // Aether Economy
+  if (hasTree('prosa2')) goldMult *= 2;     // Infinite Vaults
+  if (hasTree('crown1')) goldMult *= 1 + 0.02 * state.ascensions;  // Royal Ledger
+  if (hasTree('crown12')) goldMult *= 1 + 0.05 * state.ascensions; // Dynasty
+  if (hasTree('crown3')) goldMult *= 1 + 0.15 * gatesOwned;        // Crown Authority
+  if (hasTree('crown5')) goldMult *= 1 + Math.min(1.5 * titheCap, 0.03 * pendingSigils()); // Pending Glory
+  /* day bonus: Shrines of Dawn + Astral Clock + Sun Sigils */
+  let dayBonus = (DAY_GOLD_BONUS + 0.03 * bCount('shrine')) *
+    (hasTree('mys6') ? 1.5 : 1) * (hasTree('mysg2') ? 2 : 1);
   c.dayBonus = dayBonus;
   if (!night) goldMult *= 1 + dayBonus;
   c.goldMult = goldMult;
@@ -274,10 +309,14 @@ function calc() {
   let manaMult = 1;
   if (hasSkill('arcane')) manaMult *= 1.5;
   if (hasTree('mys1')) manaMult *= 1.5;   // Mana Font
+  if (hasTree('mysn1')) manaMult *= 1.5;  // Rune Wards
   if (hasTree('mys4')) manaMult *= 1.5;   // Mana Springs
   if (hasTree('mys7')) manaMult *= 2;     // Leyline Network
   if (hasTree('mys9')) manaMult *= 1.25;  // Lunar Covenant
-  if (hasTree('mys10')) manaMult *= 2;    // Aether Mind
+  if (hasTree('mysg1')) manaMult *= 2;    // Gold-Threaded Robes
+  if (hasTree('myss1')) manaMult *= 2;    // Storm Mana
+  if (hasTree('mysa1')) manaMult *= 2;    // Aether Mind
+  if (hasTree('mysa3')) manaMult *= 3;    // Mana Singularity
   manaMult *= 1 + E.mana / 100;
   /* Industry branch: wood & stone separately */
   let woodMult = 1 + E.res / 100;
@@ -288,12 +327,21 @@ function calc() {
   if (hasTree('ind5')) woodMult *= 1.5;
   if (hasTree('ind6')) stoneMult *= 1.5;
   if (hasTree('ind8')) { woodMult *= 1.5; stoneMult *= 1.5; }
-  if (hasTree('ind10')) woodMult *= 2;
-  if (hasTree('ind11')) stoneMult *= 2;
+  if (hasTree('indg1')) { woodMult *= 1.75; stoneMult *= 1.75; } // Golden Mills
+  if (hasTree('indg2')) woodMult *= 2;    // Gilded Lumber
+  if (hasTree('indg3')) stoneMult *= 2;   // Marble Quarries
+  if (hasTree('inds2')) woodMult *= 2;    // Lightning Saws
+  if (hasTree('inds3')) stoneMult *= 2;   // Thunder Drills
+  if (hasTree('inda1')) woodMult *= 2;    // Aether Saws
+  if (hasTree('inda2')) stoneMult *= 2;   // Aether Drills
   let goldProd = goldMult * (hasTree('pros2') ? 1.25 : 1);
   if (hasTree('pros4')) goldProd *= 1.3;  // Stone Granaries
   let industrial = hasTree('ind7') ? 1.25 : 1;
-  if (hasTree('ind12')) industrial *= 1.25;
+  if (hasTree('prosg2')) industrial *= 1.25;  // World's Fair
+  if (hasTree('pross3')) industrial *= 1.3;   // Tempest Trade
+  if (hasTree('inds1')) industrial *= 1.25;   // Storm Engines
+  if (hasTree('prosa3')) industrial *= 1.5;   // Economy of Light
+  if (hasTree('inda3')) industrial *= 1.25;   // World Engine
   /* per-resource global factors (also used by the shop's per-each display).
      sigilMaster is the FINAL multiplier on everything. */
   c.prodFactors = {
@@ -307,12 +355,16 @@ function calc() {
 
   // ---- idle DPS per unit ----
   let archerDps = state.archer * 1 * Math.pow(1.15, uUp('longbows')) * (1 + 0.10 * uUp('poison'));
+  archerDps *= Math.pow(1.25, uUp('windlore'));        // Wind Lore training
   archerDps *= 1 + 0.02 * state.walls;                 // wall synergy
   archerDps *= 1 + 0.10 * bUp('tavern_tales');
   archerDps *= 1 + 0.05 * bCount('kennels');
   archerDps *= 1 + 0.10 * bUp('kennels_alpha') + 0.10 * bUp('lodge_hunters');
+  archerDps *= 1 + 0.05 * bUp('tan_saddles') + 0.05 * bUp('light_signals') + 0.10 * bUp('groves_feasts');
   if (hasSkill('volley')) archerDps *= 2;
+  if (hasSkill('hawk')) archerDps *= 1 + 0.02 * (state.zone - 1);   // Hawk Companions
   if (hasTree('war4')) archerDps *= 2;                 // Crossbows
+  if (hasTree('warg2')) archerDps *= 2;                // Golden Legions
   archerDps *= (1 + E.archer / 100) * allUnit;
 
   let mageDps = state.mage * 2 * Math.pow(1.25, state.magePower);
@@ -324,44 +376,62 @@ function calc() {
   if (hasTree('war2')) mageDps *= 1.5;                 // Veteran Mages
   if (hasTree('mys5')) mageDps *= 2;                   // Eternal Flame
   if (hasTree('mys8')) mageDps *= 2;                   // Storm Callers
-  if (hasTree('mys11')) mageDps *= 2;                  // Archmage Ascendant
+  if (hasTree('myss2')) mageDps *= 2;                  // Maelstrom
+  if (hasTree('mysa2')) mageDps *= 2;                  // Archmage Ascendant
   mageDps *= (1 + E.mage / 100) * allUnit;
 
   let turretDps = state.turret * 6 * (1 + 0.10 * bCount('smith') + 0.10 * bCount('siegeworkshop'));
   turretDps *= 1 + 0.15 * uUp('bolts');
+  turretDps *= Math.pow(1.25, uUp('siegecraft'));      // Siegecraft training
   if (uUp('twin')) turretDps *= 1.5;
   if (bUp('lumber_war')) turretDps *= 1.15;
   turretDps *= 1 + 0.05 * bUp('smith_forge') + 0.10 * bUp('siege_counter');
+  turretDps *= 1 + 0.10 * bUp('harbor_ballistae') + 0.05 * bUp('light_signals');
   if (hasSkill('ironclad')) turretDps *= 1.5;
+  if (hasSkill('warmachine')) turretDps *= 1 + 0.005 * totalBuildings(); // War Machine
   if (hasTree('war3')) turretDps *= 1.5;               // Siege Doctrine
   if (hasTree('war7')) turretDps *= 2;                 // Cannons
+  if (hasTree('warg2')) turretDps *= 2;                // Golden Legions
   turretDps *= (1 + E.turret / 100) * allUnit;
 
   let clericDps = state.cleric * 60 * Math.pow(1.15, uUp('litanies'));
+  clericDps *= Math.pow(1.25, uUp('hymnal'));          // Deeper Litanies training
   if (uUp('consecration')) clericDps *= 1.5;
   clericDps *= 1 + 0.05 * bCount('cathedral');
-  clericDps *= 1 + 0.10 * bUp('cath_blessings');
+  clericDps *= 1 + 0.10 * bUp('cath_blessings') + 0.10 * bUp('mona_chants') + 0.10 * bUp('shrine_dawn');
   if (hasSkill('warhymn')) clericDps *= 2;
+  if (hasSkill('masshymn'))                            // Mass Hymns
+    clericDps *= 1 + 0.03 * (bCount('temple') + bCount('monastery') + bCount('cathedral') + bCount('shrine'));
   if (hasTree('war8')) clericDps *= 2;                 // Holy Crusade
+  if (hasTree('wars2')) clericDps *= 2;                // Thunder Choir
   clericDps *= (1 + E.cleric / 100) * allUnit;
 
   let golemDps = state.golem * 25 * (1 + 0.10 * bCount('smith') + 0.10 * bCount('siegeworkshop') + 0.10 * bCount('foundry'));
   golemDps *= 1 + 0.15 * uUp('plating');
+  golemDps *= Math.pow(1.25, uUp('attunement'));       // Core Attunement training
   if (uUp('molten')) golemDps *= 1.5;
   golemDps *= 1 + 0.10 * bUp('siege_counter') + 0.10 * bUp('foundry_runes');
+  golemDps *= 1 + 0.10 * bUp('scrip_warglyphs') + 0.05 * bUp('druid_wild');
   if (hasSkill('ironclad')) golemDps *= 1.5;
+  if (hasSkill('stonechoir'))                          // Stone Choir
+    golemDps *= 1 + 0.02 * (bCount('quarry') + bCount('stonecutter') + bCount('deepmine') + bCount('crystalmine'));
+  if (hasTree('wars2')) golemDps *= 2;                 // Thunder Choir
   golemDps *= (1 + E.golem / 100) * allUnit;
 
   let dragonDps = state.dragon * 500 * Math.pow(1.15, uUp('dragonfire'));
+  dragonDps *= Math.pow(1.25, uUp('skymastery'));      // Sky Mastery training
   if (uUp('bond')) dragonDps *= 1.5;
   dragonDps *= 1 + 0.05 * bCount('academy');
-  dragonDps *= 1 + 0.10 * bUp('acad_roosts');
+  dragonDps *= 1 + 0.10 * bUp('acad_roosts') + 0.10 * bUp('obs_charts') +
+    0.05 * bUp('tan_saddles') + 0.05 * bUp('druid_wild');
   if (hasSkill('dragonsoul')) dragonDps *= 1.5;
-  if (hasTree('war11')) dragonDps *= 2;                // Dragon Lords
+  if (hasSkill('wyrmpact') && night) dragonDps *= 2;   // Wyrm Pact
+  if (hasTree('wara2')) dragonDps *= 2;                // Dragon Lords
   dragonDps *= (1 + E.dragon / 100) * allUnit;
 
   let wallDps = state.walls * 2;
   wallDps *= 1 + 0.05 * uUp('moat');
+  wallDps *= Math.pow(1.2, uUp('garrison'));           // Garrison Drills training
   if (bUp('quarry_masonry')) wallDps *= 1.25;
   if (hasTree('war3')) wallDps *= 1.5;
   wallDps *= allUnit;
@@ -390,33 +460,71 @@ function calc() {
   let click = (1 + state.sword) * Math.pow(2, Math.floor(state.sword / 25));
   if (hasTree('war1')) click *= 2;                     // Sharp Blades
   if (hasTree('war5')) click *= 2;                     // Steel Plate
+  if (hasTree('warg3')) click *= 2;                    // Champion of Gold
   click *= 1 + 0.10 * bUp('tavern_rest');
   click *= 1 + 0.10 * uUp('fury');
-  click *= 1 + 0.10 * bUp('armory_master');
+  click *= Math.pow(1.2, uUp('innerfire'));            // Inner Fire training
+  click *= 1 + 0.10 * bUp('armory_master') + 0.10 * bUp('ench_blades') + 0.10 * bUp('winery_courage');
   click *= (1 + E.click / 100) * allUnit;
   if (hasSkill('meteor')) click += c.dps * 0.10;
-  if (hasTree('war12')) click += c.dps * 0.25;         // Avatar of War
-  if (typeof portalUnitDead === 'function' && portalUnitDead('hero')) click = 1; // slain hero: feeble pokes only
+  if (hasTree('wara3')) click += c.dps * 0.25;         // Avatar of War
+  c.critChance = Math.min(0.6, 0.02 * uUp('crit') + (hasTree('wars3') ? 0.10 : 0));
+  c.critMult = hasTree('wars3') ? 4 : 3;               // Eye of the Storm
+
+  // ---- SPIRIT HANDS (the Spirit branch): passive ghost-clicks ----
+  let spiritRate = 0;
+  if (hasTree('spirit1')) {
+    spiritRate = 2;
+    if (hasTree('spirit2')) spiritRate += 1;
+    if (hasTree('spirit4')) spiritRate += 2;
+    if (hasTree('spirit7')) spiritRate += 3;
+    if (hasTree('spiritg1')) spiritRate += 4;
+    if (hasTree('spirits1')) spiritRate += 6;
+    if (hasTree('spirita1')) spiritRate *= 2;          // Legion Eternal
+    if (hasTree('spirit9') && night) spiritRate *= 2;  // Restless Night
+  }
+  let spiritMult = 1;
+  if (hasTree('spirit3')) spiritMult *= 1.5;
+  if (hasTree('spirit6')) spiritMult *= 1.5;
+  if (hasTree('spirit8')) spiritMult *= 2;
+  if (hasTree('spiritg2')) spiritMult *= 2.5;
+  if (hasTree('spirita2')) spiritMult *= 4;
+  c.spiritRate = spiritRate;
+  c.spiritDmg = click * spiritMult + (hasTree('spirits2') ? c.dps * 0.10 : 0); // Spirit Avatar
+  c.spiritCritChance = hasTree('spirit5') ? Math.min(0.75, c.critChance + (hasTree('spirits3') ? 0.15 : 0)) : 0;
+  c.spiritCritMult = hasTree('spiritg3') ? 5 : c.critMult;  // Soul Harvest
+  c.spiritDps = spiritRate * c.spiritDmg * (1 + c.spiritCritChance * (c.spiritCritMult - 1));
+  if (hasTree('spirita3')) click *= spiritMult;        // One With the Ghosts
+
+  if (typeof portalUnitDead === 'function' && portalUnitDead('hero')) {
+    click = 1; // slain hero: feeble pokes only
+    c.spiritRate = 0; c.spiritDmg = 0; c.spiritDps = 0; // his ghosts mourn with him
+  }
   c.click = click;
-  c.critChance = Math.min(0.5, 0.02 * uUp('crit'));
 
   // kill bounty multiplier (on top of monster base gold)
   let killMult = goldMult * (1 + 0.05 * state.walls) * (1 + 0.03 * uUp('banners') + 0.02 * uUp('moat'));
   killMult *= 1 + 0.05 * bCount('mint');
   if (hasSkill('frost')) killMult *= 1.25;
   if (hasSkill('midas')) killMult *= 1.5;
+  if (hasSkill('kingsbanner')) killMult *= 1 + 0.01 * state.walls; // Banner of Kings
+  if (hasTree('prosg3')) killMult *= 1.5;              // Royal Bounties
   killMult *= 1 + E.bounty / 100;
   killMult *= sigilMaster;                             // master multiplier
   c.killMult = killMult;
+  /* Night's Embrace: night bounty bonus +50% stronger */
+  c.nightBountyMult = 1 + (NIGHT_BOUNTY_MULT - 1) * (hasTree('myss3') ? 1.5 : 1);
 
   // item drop chance multiplier
   let dropMult = (1 + E.luck / 100) * auraMult;
   dropMult *= 1 + 0.02 * bCount('observatory');
   if (hasTree('for1')) dropMult *= 1.2;                // Keen Eyes
   if (hasTree('for5')) dropMult *= 1.3;                // Magpie's Instinct
+  if (hasTree('forg3')) dropMult *= 1.4;               // Deep Pockets
   if (night) {
     let nightMult = hasTree('mys9') ? NIGHT_DROP_MULT * 2 : NIGHT_DROP_MULT;
     if (hasTree('mys6')) nightMult *= 1.5;             // Astral Clock
+    if (hasTree('myss3')) nightMult *= 1.5;            // Night's Embrace
     dropMult *= nightMult;
   }
   c.dropMult = dropMult;
@@ -448,7 +556,9 @@ function unitUnlocked(u) {
 function costDisc() {
   let disc = hasTree('pros3') ? 0.9 : 1;
   if (hasTree('pros6')) disc *= 0.9;    // Guild Charters
-  if (hasTree('pros11')) disc *= 0.85;  // Philosopher Kings
+  if (hasTree('prosi2')) disc *= 0.9;   // Royal Monopoly
+  if (hasTree('pross2')) disc *= 0.85;  // Philosopher Kings
+  if (hasTree('inda3')) disc *= 0.9;    // World Engine
   return disc;
 }
 
@@ -539,48 +649,145 @@ function buyBuildingOne(id) {
   invDirty = true; // counts/costs update live — no panel rebuild (no flicker)
 }
 
-function buyBuildingUpgrade(bid, upId) {
+/* buy ONE level of a building upgrade (greedy loops use this) */
+function buyBuildingUpgradeStep(bid, upId) {
   const up = (BUILDING_UPGRADES[bid] || []).find(u => u.id === upId);
   const lvl = bUp(upId);
-  if (lvl >= up.max) return;
+  if (lvl >= up.max || bCount(bid) < 1) return false;
   const cost = ceilCost(up.cost(lvl));
-  if (!canAfford(cost)) return;
+  if (!canAfford(cost)) return false;
   pay(cost);
   state.bUp[upId] = lvl + 1;
-  toast(up.name + ' Lv.' + state.bUp[upId] + '!');
   if (state.bUp[upId] >= up.max) renderCity(); // maybe earn the golden pennant
   invDirty = true; // live updaters handle the rest — no panel rebuild
+  return true;
+}
+
+function buyBuildingUpgrade(bid, upId) {
+  const up = (BUILDING_UPGRADES[bid] || []).find(u => u.id === upId);
+  const batch = subBatch(up.cost, bUp(upId), up.max);
+  if (!batch.n || !canAfford(batch.cost)) return;
+  let n = 0;
+  while (n < batch.n && buyBuildingUpgradeStep(bid, upId)) n++;
+  if (n) toast(up.name + ' Lv.' + bUp(upId) + '!');
 }
 
 function buyUnitMain(unitId) {
   const u = UNITS.find(x => x.id === unitId);
   if (!unitUnlocked(u)) return;
-  const cost = ceilCost(u.main.cost(state[u.statKey]));
-  if (!canAfford(cost)) return;
-  pay(cost);
-  state[u.statKey]++;
+  const mode = state.buyAmount;
+  let want;
+  if (mode === 'max') want = 1000;
+  else if (mode === 'next10') { const rem = state[u.statKey] % 10; want = rem === 0 ? 10 : 10 - rem; }
+  else want = Number(mode) || 1;
+  let bought = 0;
+  while (bought < want) {
+    const cost = ceilCost(u.main.cost(state[u.statKey]));
+    if (!canAfford(cost)) break;
+    pay(cost);
+    state[u.statKey]++;
+    bought++;
+  }
+  if (!bought) return;
   if (typeof ambientRebuild === 'function') ambientRebuild(); // patrols reflect the army
   invDirty = true;
+}
+
+/* buy ONE level of a unit sub-upgrade */
+function buyUnitSubStep(unitId, subId) {
+  const u = UNITS.find(x => x.id === unitId);
+  const sub = u.subs.find(s => s.id === subId);
+  const lvl = subLvl(sub);
+  if (lvl >= sub.max) return false;
+  const cost = ceilCost(sub.cost(lvl));
+  if (!canAfford(cost)) return false;
+  pay(cost);
+  if (sub.statKey) state[sub.statKey]++;
+  else state.unitUp[sub.id] = lvl + 1;
+  invDirty = true;
+  return true;
 }
 
 function buyUnitSub(unitId, subId) {
   const u = UNITS.find(x => x.id === unitId);
   const sub = u.subs.find(s => s.id === subId);
-  const lvl = subLvl(sub);
-  if (lvl >= sub.max) return;
-  const cost = ceilCost(sub.cost(lvl));
-  if (!canAfford(cost)) return;
-  pay(cost);
-  if (sub.statKey) state[sub.statKey]++;
-  else state.unitUp[sub.id] = lvl + 1;
-  invDirty = true;
+  const batch = subBatch(sub.cost, subLvl(sub), sub.max);
+  if (!batch.n || !canAfford(batch.cost)) return;
+  let n = 0;
+  while (n < batch.n && buyUnitSubStep(unitId, subId)) n++;
+}
+
+/* ---- BUY ALL: greedy cheapest-first until the coffers run dry ---- */
+
+function buyAllUnitUpgradesFor(unitId) {
+  const u = UNITS.find(x => x.id === unitId);
+  let total = 0, guard = 0;
+  while (guard++ < 300) {
+    let best = null;
+    for (const sub of u.subs) {
+      const lvl = subLvl(sub);
+      if (lvl >= sub.max) continue;
+      const cost = ceilCost(sub.cost(lvl));
+      if (!canAfford(cost)) continue;
+      const s = costScore(cost);
+      if (!best || s < best.s) best = { sid: sub.id, s };
+    }
+    if (!best || !buyUnitSubStep(unitId, best.sid)) break;
+    total++;
+  }
+  toast(total ? u.name + ': bought ' + total + ' upgrade level(s)!' : 'No affordable upgrades.');
+}
+
+function buyAllBuildingUpgradesFor(bid) {
+  const ups = BUILDING_UPGRADES[bid] || [];
+  let total = 0, guard = 0;
+  while (guard++ < 300) {
+    let best = null;
+    for (const up of ups) {
+      const lvl = bUp(up.id);
+      if (lvl >= up.max) continue;
+      const cost = ceilCost(up.cost(lvl));
+      if (!canAfford(cost)) continue;
+      const s = costScore(cost);
+      if (!best || s < best.s) best = { uid: up.id, s };
+    }
+    if (!best || !buyBuildingUpgradeStep(bid, best.uid)) break;
+    total++;
+  }
+  const b = BUILDINGS.find(x => x.id === bid);
+  toast(total ? b.name + ': bought ' + total + ' upgrade level(s)!' : 'No affordable upgrades.');
+}
+
+function buyAllBuildingUpgrades() {
+  let total = 0, guard = 0;
+  while (guard++ < 500) {
+    let best = null;
+    for (const bid in BUILDING_UPGRADES) {
+      if (bCount(bid) < 1) continue;
+      for (const up of BUILDING_UPGRADES[bid]) {
+        const lvl = bUp(up.id);
+        if (lvl >= up.max) continue;
+        const cost = ceilCost(up.cost(lvl));
+        if (!canAfford(cost)) continue;
+        const s = costScore(cost);
+        if (!best || s < best.s) best = { bid, uid: up.id, s };
+      }
+    }
+    if (!best || !buyBuildingUpgradeStep(best.bid, best.uid)) break;
+    total++;
+  }
+  toast(total ? 'ROYAL WORKS: bought ' + total + ' upgrade level(s)!' : 'No affordable building upgrades.');
+  if (rightTab === 'upgr' && !currentDetail) syncRightPanel();
+}
+
+function skillCostMult() {
+  return (hasTree('mys2') ? 0.5 : 1) * (hasTree('mysg3') ? 0.5 : 1);
 }
 
 function buySkill(id) {
   const s = SKILLS.find(x => x.id === id);
   if (hasSkill(id)) return;
-  const mult = hasTree('mys2') ? 0.5 : 1;
-  const cost = { mana: Math.ceil(s.cost.mana * mult) };
+  const cost = { mana: Math.ceil(s.cost.mana * skillCostMult()) };
   if (!canAfford(cost)) return;
   pay(cost);
   state.skills[id] = true;
@@ -616,10 +823,13 @@ function invTotal() {
 function rollDrop() {
   const types = Object.keys(ITEMS);
   const t = types[Math.floor(Math.random() * types.length)];
+  let tier = 1;
   const upChance = hasTree('for9') ? 0.5 : hasTree('for4') ? 0.25 : 0;
-  const tier = Math.random() < upChance ? 2 : 1;
+  if (Math.random() < upChance) tier += 1;
+  if (hasTree('fors1') && Math.random() < 0.2) tier += 2;  // Storm Salvage
+  if (hasTree('fora3')) tier += 1;                         // Aether Reliquary
   let a = null;
-  const affixChance = hasTree('for10') ? 1 : hasTree('for7') ? 0.5 : 0;
+  const affixChance = hasTree('fora1') ? 1 : hasTree('for7') ? 0.5 : 0;
   if (Math.random() < affixChance) {
     const others = types.filter(x => x !== t);
     a = others[Math.floor(Math.random() * others.length)];
@@ -633,7 +843,7 @@ function dropItem(isBoss) {
   state.stats.itemsFound++;
   toast('LOOT: ' + itemName(d.t, d.tier, d.a) + (isBoss ? ' (boss)' : '') + '!');
   spawnFloater('ITEM!', 'item');
-  if (hasTree('for11') && Math.random() < 0.25) {     // Twin Drops
+  if (hasTree('fors2') && Math.random() < 0.25) {     // Twin Drops
     const d2 = rollDrop();
     invAdd(d2.t, d2.tier, 1, d2.a);
     state.stats.itemsFound++;
@@ -647,6 +857,41 @@ function combineItem(t, tier, a) {
   invAdd(t, tier + 1, 1, a);
   state.stats.itemsCombined++;
   toast('Forged: ' + itemName(t, tier + 1, a) + '!');
+  rebuildDetail();
+}
+
+/* AFFIX FUSION (Ages Tree: Affix Fusion node) — two same-type same-tier
+   items with DIFFERENT single affixes fuse into ONE carrying both. */
+function fuseItems(t, tier, a1, a2) {
+  if (!hasTree('forg2')) return;
+  if (a1 === a2 || invCount(t, tier, a1) < 1 || invCount(t, tier, a2) < 1) return;
+  invAdd(t, tier, -1, a1);
+  invAdd(t, tier, -1, a2);
+  const fused = affixKey([...affixList(a1), ...affixList(a2)]);
+  invAdd(t, tier, 1, fused);
+  state.stats.itemsCombined++;
+  toast('FUSED: ' + itemName(t, tier, fused) + '!');
+  fuseSel = null;
+  rebuildDetail();
+}
+
+/* cross-forge: a double-affix item + a matching single-affix item of the
+   same type & tier forge UP a tier — the 3-effect loadout survives. */
+function crossForgePartner(t, tier, a) {
+  const pair = affixList(a);
+  if (pair.length !== 2) return null;
+  for (const sub of pair) if (invCount(t, tier, sub) > 0) return sub;
+  return null;
+}
+
+function crossForge(t, tier, a) {
+  const partner = crossForgePartner(t, tier, a);
+  if (!partner || invCount(t, tier, a) < 1) return;
+  invAdd(t, tier, -1, a);
+  invAdd(t, tier, -1, partner);
+  invAdd(t, tier + 1, 1, a);
+  state.stats.itemsCombined++;
+  toast('Forged: ' + itemName(t, tier + 1, a) + ' (mixed pair)!');
   rebuildDetail();
 }
 
@@ -678,7 +923,7 @@ function spawnMonster() {
   const m = monsterFor(state.zone, state.killIdx);
   if (isNight()) {
     m.hp = Math.ceil(m.hp * NIGHT_HP_MULT);
-    m.gold *= NIGHT_BOUNTY_MULT;
+    m.gold *= (C && C.nightBountyMult) || NIGHT_BOUNTY_MULT;
     m.night = true;
   }
   if (C && C.enemyHpMult < 1) m.hp = Math.ceil(m.hp * C.enemyHpMult); // hero aura
@@ -728,19 +973,24 @@ function onMonsterClick() {
   state.stats.clicks++;
   let dmg = C.click;
   if (Math.random() < C.critChance) {
-    dmg *= 3;
+    dmg *= C.critMult;
     state.stats.crits++;
     spawnFloater('CRIT -' + fmt(dmg), 'crit');
   } else {
     spawnFloater('-' + fmt(dmg), 'dmg');
   }
   damageMonster(dmg, true);
+  if (hasSkill('echo') && Math.random() < 0.2) {       // Echo Strike
+    spawnFloater('ECHO -' + fmt(dmg), 'crit');
+    damageMonster(dmg, false);
+  }
 }
 
 /* ---------------- ascension ---------------- */
 
 function pendingSigils() {
-  return Math.max(0, sigilsFromLifetime(state.lifetimeGold) - state.sigilsEver);
+  const lifetime = state.lifetimeGold * (hasTree('crown15') ? 1.25 : 1); // Auric Memory
+  return Math.max(0, sigilsFromLifetime(lifetime) - state.sigilsEver);
 }
 
 function ascend() {
@@ -760,11 +1010,12 @@ function ascend() {
     /* Rift Portal: stages, cards and deaths reset — permanent
        upgrades (elixirs, satchel slots) and supplies are kept */
     portal: { ...(state.portal || {}), stage: 0, cards: [], deadUntil: {}, team: [], flaskArmed: false },
-    /* Tower of Doom: floors reset, lifetime best kept */
-    tower: { ...(state.tower || {}), floor: 0 },
+    /* Tower of Doom: NOTHING resets — the climb is once per save */
+    tower: state.tower,
     /* Silver Spire: NOTHING resets — the climb (and the Crown) are forever */
     spire: state.spire,
   };
+  if (hasTree('crown17')) keep.gold = state.gold * 0.01; // The Crown Remembers
   state = ensureShape({ ...defaultRunState(), ...keep });
   applyTreeStarts();
 
@@ -927,11 +1178,76 @@ function toast(text) {
 /* ---------------- UI: cost line ---------------- */
 
 function costHtml(cost) {
-  return Object.entries(cost).map(([res, amt]) => {
+  const parts = Object.entries(cost).map(([res, amt]) => {
     const ok = state[res] >= amt;
     return '<span class="cost-res ' + (ok ? 'ok' : 'no') + '" style="--rc:' + RES_META[res].color + '">' +
       fmt(amt) + ' ' + RES_META[res].name + '</span>';
-  }).join(' ');
+  });
+  /* multi-resource costs read better one per line */
+  return parts.join(parts.length > 1 ? '<br>' : ' ');
+}
+
+/* ---------------- buy amount (shared by shop, units & details) ---------------- */
+
+function setBuyAmount(v) {
+  state.buyAmount = isNaN(Number(v)) ? v : Number(v);
+  for (const b of document.querySelectorAll('.amt-btn'))
+    b.classList.toggle('active', String(state.buyAmount) === b.dataset.amt);
+  refreshShop();
+}
+
+/* a compact x1/x10/x100/MAX strip, used in the left panel and detail pages */
+function makeAmtToggle() {
+  const box = document.createElement('div');
+  box.className = 'amt-inline';
+  for (const v of ['1', '10', '100', 'max', 'next10']) {
+    const btn = document.createElement('button');
+    btn.className = 'amt-btn';
+    btn.dataset.amt = v;
+    btn.textContent = v === 'max' ? 'MAX' : v === 'next10' ? '⌖10' : 'x' + v;
+    if (v === 'next10') btn.title = 'Round up to the next multiple of 10';
+    btn.onclick = () => setBuyAmount(v);
+    btn.classList.toggle('active', String(state.buyAmount) === v);
+    box.appendChild(btn);
+  }
+  return box;
+}
+
+/* how many levels of a leveled upgrade to buy at the current mode, and
+   the summed cost. costFn(level) -> cost obj; respects maxLvl & wallet for MAX */
+function subBatch(costFn, lvl, maxLvl) {
+  const mode = state.buyAmount;
+  let want;
+  if (mode === 'max') want = 200;
+  else if (mode === 'next10') { const rem = lvl % 10; want = rem === 0 ? 10 : 10 - rem; }
+  else want = Number(mode) || 1;
+  want = Math.min(want, (isFinite(maxLvl) ? maxLvl : Infinity) - lvl);
+  if (want <= 0) return { n: 0, cost: null };
+  const total = {};
+  const left = { ...state };
+  let n = 0;
+  for (let k = 0; k < want; k++) {
+    const c = ceilCost(costFn(lvl + k));
+    if (mode === 'max') {
+      let ok = true;
+      for (const r in c) if ((left[r] || 0) < c[r]) { ok = false; break; }
+      if (!ok) break;
+      for (const r in c) left[r] -= c[r];
+    }
+    for (const r in c) total[r] = (total[r] || 0) + c[r];
+    n++;
+  }
+  if (mode === 'max' && n === 0) { // can't afford any: show the next single level
+    return { n: 1, cost: ceilCost(costFn(lvl)) };
+  }
+  return { n, cost: total };
+}
+
+/* "how big a bite out of my wallet" score — used to sort & greedy-buy upgrades */
+function costScore(cost) {
+  let s = 0;
+  for (const r in cost) s += cost[r] / Math.max(1, state[r]);
+  return s;
 }
 
 /* ============================================================
@@ -1047,15 +1363,18 @@ function initMapView() {
    RIGHT PANEL — tabs (BUILD / BAG) + detail views
    ============================================================ */
 
-let rightTab = 'build';          // 'build' | 'bag'
+let rightTab = 'build';          // 'build' | 'upgr' | 'bag'
 let currentDetail = null;        // {kind:'unit'|'building', id}
 let picker = null;               // {unitId, slot} equip picker open in unit detail
+let pickerMaxOnly = false;       // picker filter: only the highest tier of each kind
+let fuseSel = null;              // {t,tier,a} item armed for Affix Fusion in the bag
 let viewUpdaters = [];           // per-tick updaters for the open detail/bag
 
 function setRightTab(tab) {
   rightTab = tab;
   currentDetail = null;
   picker = null;
+  fuseSel = null;
   syncRightPanel();
 }
 
@@ -1097,11 +1416,14 @@ function rebuildDetail() {
 function syncRightPanel() {
   viewUpdaters = [];
   const showShop = !currentDetail && rightTab === 'build';
+  const showUpgr = !currentDetail && rightTab === 'upgr';
   const showBag = !currentDetail && rightTab === 'bag';
   $('view-shop').classList.toggle('hidden', !showShop);
+  $('view-upgr').classList.toggle('hidden', !showUpgr);
   $('view-bag').classList.toggle('hidden', !showBag);
   $('view-detail').classList.toggle('hidden', !currentDetail);
   $('tab-build').classList.toggle('active', rightTab === 'build' && !currentDetail);
+  $('tab-upgr').classList.toggle('active', rightTab === 'upgr' && !currentDetail);
   $('tab-bag').classList.toggle('active', rightTab === 'bag' && !currentDetail);
 
   if (currentDetail) {
@@ -1112,8 +1434,60 @@ function syncRightPanel() {
   } else if (showBag) {
     renderBag();
     $('right-title').textContent = 'INVENTORY';
+  } else if (showUpgr) {
+    renderUpgradesTab();
+    $('right-title').textContent = 'ROYAL WORKS';
   } else {
     $('right-title').textContent = 'ROYAL BUILDER';
+  }
+}
+
+/* ---------------- UPGRADES tab: every building upgrade, cheapest first ---------------- */
+
+function renderUpgradesTab() {
+  const list = $('upgr-list');
+  list.innerHTML = '';
+
+  const actions = document.createElement('div');
+  actions.className = 'bag-actions';
+  const allBtn = document.createElement('button');
+  allBtn.className = 'menu-btn';
+  allBtn.textContent = '💰 BUY AS MUCH AS POSSIBLE';
+  allBtn.title = 'Buy the cheapest available upgrades over and over until the resources run out';
+  allBtn.onclick = buyAllBuildingUpgrades;
+  actions.appendChild(allBtn);
+  list.appendChild(actions);
+
+  /* every upgrade of every built building, sorted by how affordable it is */
+  const entries = [];
+  for (const bid in BUILDING_UPGRADES) {
+    const b = BUILDINGS.find(x => x.id === bid);
+    for (const up of BUILDING_UPGRADES[bid]) {
+      if (bUp(up.id) >= up.max) continue;
+      entries.push({ bid, b, up, score: bCount(bid) < 1 ? Infinity : costScore(ceilCost(up.cost(bUp(up.id)))) });
+    }
+  }
+  entries.sort((a, b) => a.score - b.score);
+
+  if (!entries.length) {
+    const empty = document.createElement('div');
+    empty.className = 'picker-empty';
+    empty.textContent = 'Every single upgrade is maxed. The Royal Works stand idle in awe.';
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const e of entries.slice(0, 60)) {
+    const locked = bCount(e.bid) < 1;
+    upgradeRow(list, {
+      name: e.up.name + ' <span class="upgr-bname">· ' + e.b.name + '</span>',
+      info: e.up.info + (locked ? ' <span class="lock-note">— build a ' + e.b.name + ' first</span>' : ''),
+      lvlText: () => e.up.max === 1 ? '' : 'Lv.' + bUp(e.up.id) + '/' + e.up.max,
+      cost: () => bUp(e.up.id) >= e.up.max ? null : ceilCost(e.up.cost(bUp(e.up.id))),
+      onBuy: () => { buyBuildingUpgradeStep(e.bid, e.up.id) && toast(e.up.name + ' Lv.' + bUp(e.up.id) + '!'); },
+      disabled: () => bCount(e.bid) < 1,
+      doneText: e.up.max === 1 ? 'BUILT' : 'MAX',
+    });
   }
 }
 
@@ -1143,7 +1517,7 @@ function upgradeRow(parent, opts) {
       row.classList.remove('afford');
       return;
     }
-    const html = costHtml(cost);
+    const html = (opts.costPrefix ? opts.costPrefix() : '') + costHtml(cost);
     if (cache.cost !== html) { cache.cost = html; costEl.innerHTML = html; }
     const ok = canAfford(cost) && !(opts.disabled && opts.disabled());
     if (row.disabled !== !ok) row.disabled = !ok;
@@ -1180,9 +1554,14 @@ function buildUnitDetail(unitId) {
     if (u.id === 'hero') {
       lines.push(['Blade level', lvl]);
       lines.push(['Click damage', fmt(C.click)]);
-      lines.push(['Crit chance', Math.round(C.critChance * 100) + '% (x3 dmg)']);
+      lines.push(['Crit chance', Math.round(C.critChance * 100) + '% (x' + C.critMult + ' dmg)']);
       lines.push(['Leadership aura', '+' + C.heroAura.toFixed(1) + '% units, income & drops']);
       lines.push(['Enemy HP', '-' + Math.round((1 - C.enemyHpMult) * 100) + '% on spawn']);
+      if (C.spiritRate > 0) {
+        lines.push(['Spirit Hands', C.spiritRate + ' clicks/s · ' + fmt(C.spiritDmg) + ' each']);
+        const share = C.spiritDps / Math.max(1e-9, C.dps + C.spiritDps) * 100;
+        lines.push(['Spirit DPS', fmt(C.spiritDps) + ' (' + share.toFixed(1) + '% of all damage)']);
+      }
     } else if (u.id === 'archer') {
       lines.push(['Archers', lvl]);
       lines.push(['Archer DPS', fmt(C.archerDps)]);
@@ -1215,32 +1594,42 @@ function buildUnitDetail(unitId) {
     statsEl.innerHTML = lines.map(l => '<div class="stat-row"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>').join('');
   });
 
-  // main upgrade
+  // main upgrade (respects the buy-amount toggle)
   sectionTitle(box, 'UPGRADES');
+  box.appendChild(makeAmtToggle());
   upgradeRow(box, {
     name: u.main.name,
     info: unitUnlocked(u) ? u.main.info : 'LOCKED — reach Zone ' + (u.unlock ? u.unlock.zone : 0) + ' to recruit. ' + u.main.info,
     lvlText: () => 'Lv.' + state[u.statKey],
-    cost: () => ceilCost(u.main.cost(state[u.statKey])),
+    cost: () => subBatch(u.main.cost, state[u.statKey], Infinity).cost,
+    costPrefix: () => 'Buy x' + subBatch(u.main.cost, state[u.statKey], Infinity).n + ': ',
     onBuy: () => buyUnitMain(u.id),
     disabled: () => !unitUnlocked(u),
   });
 
-  // sub upgrades
+  // sub upgrades (also batched by the toggle)
   for (const sub of u.subs) {
     upgradeRow(box, {
       name: sub.name,
       info: sub.info,
       lvlText: () => 'Lv.' + subLvl(sub) + (isFinite(sub.max) ? '/' + sub.max : ''),
-      cost: () => subLvl(sub) >= sub.max ? null : ceilCost(sub.cost(subLvl(sub))),
+      cost: () => subLvl(sub) >= sub.max ? null : subBatch(sub.cost, subLvl(sub), sub.max).cost,
+      costPrefix: () => 'Buy x' + subBatch(sub.cost, subLvl(sub), sub.max).n + ': ',
       onBuy: () => buyUnitSub(u.id, sub.id),
     });
   }
+  const uAll = document.createElement('button');
+  uAll.className = 'menu-btn detail-buyall';
+  uAll.textContent = '💰 BUY ALL UPGRADES';
+  uAll.title = 'Buy the cheapest of this unit\'s upgrades over and over until the resources run out';
+  uAll.onclick = () => buyAllUnitUpgradesFor(u.id);
+  box.appendChild(uAll);
 
-  // mage skills
-  if (u.skills) {
-    sectionTitle(box, 'MAGE SKILLS');
-    for (const s of SKILLS) {
+  // arcane skills — every unit has its own now
+  const mySkills = SKILLS.filter(s => s.unit === u.id);
+  if (mySkills.length) {
+    sectionTitle(box, 'ARCANE SKILLS');
+    for (const s of mySkills) {
       const row = document.createElement('button');
       row.className = 'skill-row';
       row.onclick = () => buySkill(s.id);
@@ -1254,7 +1643,7 @@ function buildUnitDetail(unitId) {
           costEl.textContent = 'LEARNED';
           return;
         }
-        const cost = { mana: Math.ceil(s.cost.mana * (hasTree('mys2') ? 0.5 : 1)) };
+        const cost = { mana: Math.ceil(s.cost.mana * skillCostMult()) };
         costEl.innerHTML = costHtml(cost);
         row.disabled = !canAfford(cost);
         row.classList.toggle('afford', canAfford(cost));
@@ -1287,10 +1676,10 @@ function buildUnitDetail(unitId) {
       slot.appendChild(spriteCanvas(ITEMS[it.t].icon, 3));
       const tier = document.createElement('span');
       tier.className = 'slot-tier';
-      tier.textContent = tierName(it.tier) + (it.a ? '+' : '');
+      tier.textContent = tierName(it.tier) + '+'.repeat(affixList(it.a).length);
       slot.appendChild(tier);
       slot.title = itemName(it.t, it.tier, it.a) + ' — +' + effItemValue(it.t, it.tier).toFixed(1) + '% ' + ITEMS[it.t].txt +
-        (it.a ? ' & +' + (effItemValue(it.a, it.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[it.a].txt : '') +
+        affixList(it.a).map(a => ' & +' + (effItemValue(a, it.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[a].txt).join('') +
         ' (click to unequip)';
       slot.onclick = () => unequipItem(u.id, i);
     } else {
@@ -1310,12 +1699,21 @@ function buildUnitDetail(unitId) {
   if (picker && picker.unitId === u.id) {
     const pick = document.createElement('div');
     pick.className = 'picker';
-    pick.innerHTML = '<div class="picker-title">CHOOSE AN ITEM <button class="picker-cancel">cancel</button></div>';
+    pick.innerHTML = '<div class="picker-title">CHOOSE AN ITEM ' +
+      '<button class="picker-filter' + (pickerMaxOnly ? ' on' : '') + '">TOP TIER ONLY: ' + (pickerMaxOnly ? 'ON' : 'OFF') + '</button>' +
+      '<button class="picker-cancel">cancel</button></div>';
     pick.querySelector('.picker-cancel').onclick = () => { picker = null; syncRightPanel(); };
-    const entries = Object.entries(state.inv)
+    pick.querySelector('.picker-filter').onclick = () => { pickerMaxOnly = !pickerMaxOnly; rebuildDetail(); };
+    let entries = Object.entries(state.inv)
       .map(([k, n]) => Object.assign(invParse(k), { n }))
       .filter(e => e.n > 0 && itemAllowed(e.t, u.id))
       .sort((a, b) => a.t === b.t ? b.tier - a.tier : a.t.localeCompare(b.t));
+    if (pickerMaxOnly) {
+      /* keep only the highest available tier of each kind */
+      const maxTier = {};
+      for (const e of entries) maxTier[e.t] = Math.max(maxTier[e.t] || 0, e.tier);
+      entries = entries.filter(e => e.tier === maxTier[e.t]);
+    }
     if (!entries.length) {
       const none = document.createElement('div');
       none.className = 'picker-empty';
@@ -1330,7 +1728,7 @@ function buildUnitDetail(unitId) {
       body.className = 'buy-body';
       body.innerHTML = '<div class="buy-top"><span class="buy-name">' + itemName(e.t, e.tier, e.a) + '</span><span class="buy-owned">x' + e.n + '</span></div>' +
         '<div class="buy-prod">+' + effItemValue(e.t, e.tier).toFixed(1) + '% ' + ITEMS[e.t].txt +
-        (e.a ? ' • +' + (effItemValue(e.a, e.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[e.a].txt : '') + '</div>';
+        affixList(e.a).map(a => ' • +' + (effItemValue(a, e.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[a].txt).join('') + '</div>';
       row.appendChild(body);
       row.onclick = () => equipItem(u.id, picker.slot, e.t, e.tier, e.a);
       pick.appendChild(row);
@@ -1373,13 +1771,15 @@ function buildBuildingDetail(bid) {
   });
 
   sectionTitle(box, 'CONSTRUCTION');
+  box.appendChild(makeAmtToggle());
   upgradeRow(box, {
     name: 'Build ' + b.name,
     info: districtOwnedFor(bid) ? null : 'Requires the ' + DISTRICT_NAMES[BUILDING_DISTRICT[bid]] + ' district.',
     lvlText: () => 'x' + bCount(bid),
-    cost: () => buildingCost(b, bCount(bid), 1),
-    onBuy: () => buyBuildingOne(bid),
-    disabled: () => !districtOwnedFor(bid),
+    cost: () => buildingCost(b, bCount(bid), resolveAmount(b)),
+    costPrefix: () => 'Buy x' + resolveAmount(b) + ': ',
+    onBuy: () => buyBuilding(bid),
+    disabled: () => !districtOwnedFor(bid) || (state.buyAmount === 'max' && maxAffordable(b) < 1),
   });
 
   const ups = BUILDING_UPGRADES[bid] || [];
@@ -1390,12 +1790,19 @@ function buildBuildingDetail(bid) {
         name: up.name,
         info: up.info,
         lvlText: () => up.max === 1 ? '' : 'Lv.' + bUp(up.id) + '/' + up.max,
-        cost: () => bUp(up.id) >= up.max ? null : ceilCost(up.cost(bUp(up.id))),
+        cost: () => bUp(up.id) >= up.max ? null : subBatch(up.cost, bUp(up.id), up.max).cost,
+        costPrefix: () => 'Buy x' + subBatch(up.cost, bUp(up.id), up.max).n + ': ',
         onBuy: () => buyBuildingUpgrade(bid, up.id),
         disabled: () => bCount(bid) < 1,
         doneText: up.max === 1 ? 'BUILT' : 'MAX',
       });
     }
+    const bAll = document.createElement('button');
+    bAll.className = 'menu-btn detail-buyall';
+    bAll.textContent = '💰 BUY ALL UPGRADES';
+    bAll.title = 'Buy the cheapest of this building\'s upgrades over and over until the resources run out';
+    bAll.onclick = () => buyAllBuildingUpgradesFor(bid);
+    box.appendChild(bAll);
     const note = document.createElement('div');
     note.className = 'detail-note';
     note.textContent = 'Upgrades require at least one ' + b.name + '.';
@@ -1488,8 +1895,22 @@ function renderBag() {
     return;
   }
 
+  /* fusion banner while an item is armed */
+  if (fuseSel) {
+    const note = document.createElement('div');
+    note.className = 'detail-note fuse-note';
+    note.innerHTML = '⚗ FUSING: <b>' + itemName(fuseSel.t, fuseSel.tier, fuseSel.a) + '</b> — pick a partner of the same type & tier with a DIFFERENT affix. ';
+    const cancel = document.createElement('button');
+    cancel.className = 'combine-btn';
+    cancel.textContent = 'CANCEL';
+    cancel.onclick = () => { fuseSel = null; rebuildDetail(); };
+    note.appendChild(cancel);
+    list.appendChild(note);
+  }
+
   for (const e of entries) {
     const def = ITEMS[e.t];
+    const affs = affixList(e.a);
     const row = document.createElement('div');
     row.className = 'inv-row static clickable';
     const targetUnit = def.units ? def.units[0] : 'hero';
@@ -1502,9 +1923,10 @@ function renderBag() {
     body.innerHTML =
       '<div class="buy-top"><span class="buy-name">' + itemName(e.t, e.tier, e.a) + '</span><span class="buy-owned">x' + e.n + '</span></div>' +
       '<div class="buy-prod">+' + effItemValue(e.t, e.tier).toFixed(1) + '% ' + def.txt +
-      (e.a ? ' • +' + (effItemValue(e.a, e.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[e.a].txt : '') +
+      affs.map(a => ' • +' + (effItemValue(a, e.tier) * affixFactor()).toFixed(1) + '% ' + ITEMS[a].txt).join('') +
       ' • Fits: ' + who + '</div>';
     row.appendChild(body);
+
     const comb = document.createElement('button');
     comb.className = 'combine-btn';
     comb.textContent = 'FORGE 2>1';
@@ -1512,6 +1934,44 @@ function renderBag() {
     comb.disabled = e.n < 2;
     comb.onclick = (ev) => { ev.stopPropagation(); combineItem(e.t, e.tier, e.a); };
     row.appendChild(comb);
+
+    /* Affix Fusion (needs the tree node) */
+    if (hasTree('forg2')) {
+      if (fuseSel) {
+        const isSel = fuseSel.t === e.t && fuseSel.tier === e.tier && fuseSel.a === e.a;
+        const eligible = !isSel && fuseSel.t === e.t && fuseSel.tier === e.tier &&
+          affs.length === 1 && fuseSel.a !== e.a;
+        if (eligible) {
+          const fb = document.createElement('button');
+          fb.className = 'combine-btn fuse';
+          fb.textContent = '⚗ FUSE WITH';
+          fb.title = 'Fuse into ' + itemName(e.t, e.tier, affixKey([fuseSel.a, e.a]));
+          fb.onclick = (ev) => { ev.stopPropagation(); fuseItems(e.t, e.tier, fuseSel.a, e.a); };
+          row.appendChild(fb);
+          row.classList.add('fuse-target');
+        } else if (isSel) {
+          row.classList.add('fuse-armed');
+        }
+      } else if (affs.length === 1) {
+        const fb = document.createElement('button');
+        fb.className = 'combine-btn fuse';
+        fb.textContent = '⚗ FUSE';
+        fb.title = 'Affix Fusion: pick another ' + def.name + ' ' + tierName(e.tier) + ' with a different affix — the result carries BOTH affixes.';
+        fb.onclick = (ev) => { ev.stopPropagation(); fuseSel = { t: e.t, tier: e.tier, a: e.a }; rebuildDetail(); };
+        row.appendChild(fb);
+      } else if (affs.length === 2) {
+        const partner = crossForgePartner(e.t, e.tier, e.a);
+        const fb = document.createElement('button');
+        fb.className = 'combine-btn fuse';
+        fb.textContent = 'FORGE↑ PAIR';
+        fb.title = partner
+          ? 'Forge UP using 1x ' + itemName(e.t, e.tier, partner) + ': result is ' + itemName(e.t, e.tier + 1, e.a) + ' — all 3 effects kept.'
+          : 'Needs a ' + def.name + ' ' + tierName(e.tier) + ' carrying ONE of these affixes.';
+        fb.disabled = !partner;
+        fb.onclick = (ev) => { ev.stopPropagation(); crossForge(e.t, e.tier, e.a); };
+        row.appendChild(fb);
+      }
+    }
     list.appendChild(row);
   }
   invDirty = false;
@@ -1852,7 +2312,7 @@ function renderDistrictOverlays() {
 let terrainKey = '';
 
 function eraLevel() {
-  return hasTree('era4') ? 3 : hasTree('era3') ? 2 : hasTree('era2') ? 1 : 0;
+  return hasTree('era6') ? 3 : hasTree('era3') ? 2 : hasTree('era2') ? 1 : 0;
 }
 
 function maybeTerrain(force) {
@@ -2000,8 +2460,8 @@ function closePrestige() {
 
 /* ---- solar-system tree rendering ---- */
 
-const TREE_WORLD = 3000;                 // world px, center at 1500
-const treePan = { x: 0, y: 0, init: false };
+const TREE_WORLD = 4600;                 // world px, center at 2300
+const treePan = { x: 0, y: 0, z: 1, min: 0.12, max: 1.6, init: false };
 
 function treeNodePos(node) {
   const cx = TREE_WORLD / 2, cy = TREE_WORLD / 2;
@@ -2053,7 +2513,7 @@ function renderPrestige() {
   world.appendChild(svg);
 
   /* era rings */
-  for (let era = 2; era <= 4; era++) {
+  for (let era = 2; era <= 6; era++) {
     const r = ERA_RING_R[era - 1];
     const ring = document.createElement('div');
     ring.className = 'era-ring' + (eraUnlocked(era) ? ' unlocked' : '');
@@ -2116,15 +2576,33 @@ function renderPrestige() {
     const vp = $('tree-map').getBoundingClientRect();
     if (vp.width > 50 && vp.height > 50) { // only when the modal is actually visible
       treePan.init = true;
-      treePan.x = vp.width / 2 - cx;
-      treePan.y = vp.height / 2 - cy;
+      treePan.x = vp.width / 2 - cx * treePan.z;
+      treePan.y = vp.height / 2 - cy * treePan.z;
     }
   }
   applyTreePan();
 }
 
 function applyTreePan() {
-  $('tree-world').style.transform = 'translate(' + treePan.x + 'px,' + treePan.y + 'px)';
+  $('tree-world').style.transform =
+    'translate(' + treePan.x + 'px,' + treePan.y + 'px) scale(' + treePan.z + ')';
+}
+
+function clampTreePan() {
+  const r = $('tree-map').getBoundingClientRect();
+  const w = TREE_WORLD * treePan.z, h = TREE_WORLD * treePan.z;
+  treePan.x = w < r.width ? (r.width - w) / 2 : Math.min(400, Math.max(r.width - w - 400, treePan.x));
+  treePan.y = h < r.height ? (r.height - h) / 2 : Math.min(400, Math.max(r.height - h - 400, treePan.y));
+}
+
+function zoomTreeAt(cx, cy, factor) {
+  const z0 = treePan.z;
+  const z = Math.min(treePan.max, Math.max(treePan.min, z0 * factor));
+  treePan.x = cx - (cx - treePan.x) * (z / z0);
+  treePan.y = cy - (cy - treePan.y) * (z / z0);
+  treePan.z = z;
+  clampTreePan();
+  applyTreePan();
 }
 
 let treeDragged = false;
@@ -2146,15 +2624,22 @@ function initTreePan() {
     }
     lastX = e.clientX; lastY = e.clientY;
     if (treeDragged) {
-      const r = vp.getBoundingClientRect();
-      treePan.x = Math.min(400, Math.max(r.width - TREE_WORLD - 400, treePan.x + dx));
-      treePan.y = Math.min(400, Math.max(r.height - TREE_WORLD - 400, treePan.y + dy));
+      treePan.x += dx;
+      treePan.y += dy;
+      clampTreePan();
       applyTreePan();
     }
   });
   const end = () => { dragging = false; };
   vp.addEventListener('pointerup', end);
   vp.addEventListener('pointercancel', end);
+
+  /* wheel to zoom — just like the city map */
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = vp.getBoundingClientRect();
+    zoomTreeAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.18 : 1 / 1.18);
+  }, { passive: false });
 }
 
 /* ---------------- UI: menu overlay (stats / settings) ---------------- */
@@ -2198,6 +2683,7 @@ function renderMenu() {
         ['Click damage', () => fmt(C.click)],
         ['Crit chance', () => Math.round(C.critChance * 100) + '%'],
         ['Idle DPS (total)', () => fmt(C.dps)],
+        ['Spirit Hands DPS', () => C.spiritRate > 0 ? fmt(C.spiritDps) + ' (' + C.spiritRate + '/s)' : '—'],
         ['— Archers / Mages / Clerics', () => fmt(C.archerDps) + ' / ' + fmt(C.mageDps) + ' / ' + fmt(C.clericDps)],
         ['— Ballistae / Golem / Dragons / Walls', () => fmt(C.turretDps) + ' / ' + fmt(C.golemDps) + ' / ' + fmt(C.dragonDps) + ' / ' + fmt(C.wallDps)],
         ['Kill bounty multiplier', () => 'x' + C.killMult.toFixed(2)],
@@ -2209,7 +2695,8 @@ function renderMenu() {
       ['DAY & NIGHT', [
         ['Current phase', () => (isNight() ? 'NIGHT ☽' : 'DAY ☀') + ' (' + fmtClock(cycleRemaining()) + ' left)'],
         ['Day bonus', () => '+' + Math.round(C.dayBonus * 100) + '% gold production & bounty'],
-        ['Night effects', () => '+50% mob HP, +50% bounty, x' + ((hasTree('mys9') ? NIGHT_DROP_MULT * 2 : NIGHT_DROP_MULT) * (hasTree('mys6') ? 1.5 : 1)) + ' drops'],
+        ['Night effects', () => '+50% mob HP, +' + Math.round((C.nightBountyMult - 1) * 100) + '% bounty, x' +
+          ((hasTree('mys9') ? NIGHT_DROP_MULT * 2 : NIGHT_DROP_MULT) * (hasTree('mys6') ? 1.5 : 1) * (hasTree('myss3') ? 1.5 : 1)) + ' drops'],
       ]],
       ['ITEMS', [
         ['Items found', () => state.stats.itemsFound],
@@ -2337,9 +2824,10 @@ function updateHud() {
   const ascBtn = $('ascend-btn');
   ascBtn.textContent = 'ASCEND (+' + pending + ' Sigils)';
   ascBtn.classList.toggle('ready', pending >= 1);
-  const nextAt = SIGIL_BASE * Math.pow(state.sigilsEver + pending + 1, 2);
+  const nextAt = SIGIL_BASE * Math.pow(state.sigilsEver + pending + 1, 1 / SIGIL_EXP) /
+    (hasTree('crown15') ? 1.25 : 1);
   ascBtn.title = 'ASCENSION — the rebirth mechanic.\n' +
-    'Crown Sigils = floor(sqrt(lifetime gold / ' + fmt(SIGIL_BASE) + ')).\n' +
+    'Crown Sigils = floor((lifetime gold / ' + fmt(SIGIL_BASE) + ') ^ ' + SIGIL_EXP + ').\n' +
     'Lifetime gold earned: ' + fmt(state.lifetimeGold) + '\n' +
     'Next Sigil at: ' + fmt(nextAt) + ' lifetime gold\n' +
     (pending >= 1
@@ -2370,13 +2858,12 @@ function tick() {
 
   if (C.dps > 0) damageMonster(C.dps / TICKS_PER_SEC, false);
 
-  if (hasTree('mys3')) {
-    const rate = hasTree('mys12') ? 6 : 2; // Spirit Legion
-    autoClickAcc += rate / TICKS_PER_SEC;
+  if (C.spiritRate > 0) {
+    autoClickAcc += C.spiritRate / TICKS_PER_SEC;
     while (autoClickAcc >= 1) {
       autoClickAcc -= 1;
-      let dmg = C.click;
-      if (hasTree('mys12') && Math.random() < C.critChance) dmg *= 3;
+      let dmg = C.spiritDmg;
+      if (Math.random() < C.spiritCritChance) dmg *= C.spiritCritMult;
       damageMonster(dmg, false);
     }
   }
@@ -2431,19 +2918,19 @@ function init() {
   $('menu-tab-stats').onclick = () => { menuTab = 'stats'; renderMenu(); };
   $('menu-tab-settings').onclick = () => { menuTab = 'settings'; renderMenu(); };
   $('tab-build').onclick = () => setRightTab('build');
+  $('tab-upgr').onclick = () => setRightTab('upgr');
   $('tab-bag').onclick = () => setRightTab('bag');
   $('detail-back').onclick = closeDetail;
   initTreePan();
 
-  for (const btn of document.querySelectorAll('.amt-btn')) {
-    btn.onclick = () => {
-      const v = btn.dataset.amt;
-      state.buyAmount = isNaN(Number(v)) ? v : Number(v);
-      for (const b of document.querySelectorAll('.amt-btn')) b.classList.toggle('active', b === btn);
-      refreshShop();
-    };
+  for (const btn of document.querySelectorAll('#amt-toggle .amt-btn')) {
+    btn.onclick = () => setBuyAmount(btn.dataset.amt);
     btn.classList.toggle('active', String(state.buyAmount) === btn.dataset.amt);
   }
+
+  /* left panel: buy-amount strip for recruiting */
+  const ua = $('unit-amt');
+  if (ua) ua.appendChild(makeAmtToggle());
 
   for (const btn of document.querySelectorAll('.filter-btn')) {
     btn.onclick = () => {
