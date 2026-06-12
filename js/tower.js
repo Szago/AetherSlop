@@ -36,6 +36,10 @@ function towerParams(floorN) {
   };
 }
 
+/* ascension-tree hooks */
+function twMissHp() { return hasTree('xtow2') ? 0.08 : TW_MISS_HP; }       // Steel Tempo
+function twHitMult(j) { return j === 'perfect' && hasTree('xtow3') ? 5 : TW_DMG_MULT[j]; } // Resonant Blade
+
 function towerBoss(floorN, clickDmg) {
   const type = BOSS_TYPES[(floorN - 1) % BOSS_TYPES.length];
   return {
@@ -123,7 +127,7 @@ function renderTowerLobby() {
     '<div class="pl-pot" title="How long the approach ring takes to close. Lower = faster.">◎ APPROACH: <b>' + par.approach.toFixed(2) + 's</b></div>' +
     '<div class="pl-pot" title="Hit square size. Shrinks each floor.">□ SIZE: <b>' + par.size.toFixed(0) + 'px</b></div>' +
     '<div class="pl-pot" title="How far apart the squares sit on the grid. Spreads out each floor.">↔ SPREAD: <b>' + (par.spacing * 100).toFixed(0) + '%</b></div>' +
-    '<div class="pl-pot" title="Your hero\'s health. Each miss costs ' + (TW_MISS_HP * 100).toFixed(0) + '% of it.">❤ HERO HP: <b>' + fmt(heroHp) + '</b></div>';
+    '<div class="pl-pot" title="Your hero\'s health. Each miss costs ' + (twMissHp() * 100).toFixed(0) + '% of it.">❤ HERO HP: <b>' + fmt(heroHp) + '</b></div>';
   secB.appendChild(chips);
   box.appendChild(secB);
 
@@ -133,8 +137,8 @@ function renderTowerLobby() {
     '<div class="pl-note" style="text-align:left">' +
     'Squares flow in straight lines from the previous square — along a row, a column or a diagonal — ' +
     'sometimes in quick TRIPLES. Click each one (LEFT MOUSE, or hover + <b>Z</b>/<b>X</b>) exactly when its ring closes.<br>' +
-    'PERFECT = x' + TW_DMG_MULT.perfect + ' damage · GREAT = x' + TW_DMG_MULT.great + ' · OK = x' + TW_DMG_MULT.ok +
-    ' · MISS or clicking TOO EARLY = the boss strikes YOU (-' + (TW_MISS_HP * 100).toFixed(0) + '% HP).<br>' +
+    'PERFECT = x' + twHitMult('perfect') + ' damage · GREAT = x' + TW_DMG_MULT.great + ' · OK = x' + TW_DMG_MULT.ok +
+    ' · MISS or clicking TOO EARLY = the boss strikes YOU (-' + (twMissHp() * 100).toFixed(0) + '% HP).<br>' +
     'Hit them IN ORDER — clicking a later square just shakes the one you owe first. ' +
     'Combos add up to +50% damage. If the hero falls he is DEAD for 10 minutes — in the city too.</div>';
   box.appendChild(secH);
@@ -352,7 +356,7 @@ function towerJudge(n, t) {
   twr.combo++;
   if (twr.combo > twr.maxCombo) twr.maxCombo = twr.combo;
   const comboMult = 1 + Math.min(0.5, twr.combo * 0.01);
-  const dmg = twr.clickDmg * TW_DMG_MULT[j] * comboMult;
+  const dmg = twr.clickDmg * twHitMult(j) * comboMult;
   twr.boss.hp -= dmg;
   twFloat(n, (j === 'perfect' ? 'PERFECT! ' : j === 'great' ? 'GREAT ' : 'OK ') + '-' + fmt(dmg), j);
   twRemoveNote(n);
@@ -366,7 +370,7 @@ function towerJudge(n, t) {
 function towerMiss(n, early) {
   twr.counts.miss++;
   twr.combo = 0;
-  twr.hero.hp -= twr.hero.maxHp * TW_MISS_HP;
+  twr.hero.hp -= twr.hero.maxHp * twMissHp();
   twFloat(n, early ? 'TOO EARLY!' : 'MISS', 'miss');
   twRemoveNote(n);
   $('tw-field').classList.add('hurt');
@@ -454,17 +458,18 @@ function towerWin() {
   if (state.tower.floor > state.tower.best) state.tower.best = state.tower.floor;
 
   const lines = [];
+  const plunder = hasTree('xtow1') ? 2 : 1; // Tower Plunder
   const g = Math.pow(ZONE_GOLD_GROWTH, floorN - 1);
-  const goldGain = 6 * g * 40 * (C ? C.killMult : 1);
+  const goldGain = 6 * g * 40 * (C ? C.killMult : 1) * plunder;
   earnGold(goldGain);
   lines.push('<span class="gold">+' + fmt(goldGain) + ' Gold</span>');
   if (C) {
-    const wood = Math.max(10, C.prod.wood * 20), stone = Math.max(10, C.prod.stone * 20);
+    const wood = Math.max(10, C.prod.wood * 20) * plunder, stone = Math.max(10, C.prod.stone * 20) * plunder;
     state.wood += wood;
     state.stone += stone;
     lines.push('+' + fmt(wood) + ' Wood · +' + fmt(stone) + ' Stone');
   }
-  if (Math.random() < Math.min(0.95, 0.6 * (C ? C.dropMult : 1))) {
+  if (hasTree('xtow3') || Math.random() < Math.min(0.95, 0.6 * (C ? C.dropMult : 1))) { // Resonant Blade: guaranteed
     const d = rollDrop();
     invAdd(d.t, d.tier, 1, d.a);
     state.stats.itemsFound++;

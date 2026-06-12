@@ -68,17 +68,26 @@ function ensureShape(s) {
     if (!Array.isArray(s.equip[u.id])) s.equip[u.id] = eq[u.id];
     /* Satchel Charms from the Rift Portal grant permanent extra slots */
     const slotPlus = (s.portal && s.portal.slotPlus && s.portal.slotPlus[u.id]) || 0;
-    while (s.equip[u.id].length < u.slots + Math.min(2, slotPlus)) s.equip[u.id].push(null);
+    const treeSlots = (u.id === 'hero' && s.tree && s.tree.xfor6) ? 1 : 0; // Reliquary Straps
+    while (s.equip[u.id].length < u.slots + Math.min(2, slotPlus) + treeSlots) s.equip[u.id].push(null);
   }
   if (!s.unitUp) s.unitUp = {};
   if (!s.bUp) s.bUp = {};
   if (!s.tree) s.tree = {};
+  /* automation toggles (the 8th branch) */
+  if (!s.autoOn) s.autoOn = {};
+  for (const k of ['bup', 'uup', 'build', 'skill', 'forge'])
+    if (s.autoOn[k] === undefined) s.autoOn[k] = false;
+  /* buy amounts are gated by Automation nodes — reset locked modes */
+  const amtLocked = v => (String(v) === '10' && !s.tree.auto1) ||
+    (['100', 'max', 'next10'].includes(String(v)) && !s.tree.auto2);
+  if (amtLocked(s.buyAmount)) s.buyAmount = 1;
   /* tree rework migration: if any owned node no longer exists,
      wipe the tree and refund ALL sigils (free respec) */
   const validNodes = new Set(PRESTIGE_TREE.map(n => n.id));
   if (Object.keys(s.tree).some(id => !validNodes.has(id))) {
     s.tree = {};
-    s.sigils = s.sigilsEver || 0;
+    s.sigils = (s.sigilsEver || 0) + (s.bonusSigils || 0);
     s._respecced = true;
   }
   /* districts must form a valid prefix of DISTRICT_ORDER */
@@ -206,7 +215,9 @@ function calc() {
     for (const it of state.equip.hero) if (it) heroAura += effItemValue(it.t, it.tier) * auraFactor;
   c.heroAura = heroAura;
   const auraMult = 1 + heroAura / 100;
-  c.enemyHpMult = Math.max(0.6, 1 - heroAura / 200); // enemies spawn weaker, cap -40%
+  let enemyHpMult = Math.max(0.6, 1 - heroAura / 200); // enemies spawn weaker, cap -40%
+  if (hasTree('xspirit2')) enemyHpMult *= 0.9;         // Cold Spots
+  c.enemyHpMult = enemyHpMult;
 
   // bonus applied to every unit's damage (incl. clicks)
   let allUnit = (1 + 0.05 * decree) * (1 + 0.05 * bCount('barracks')) *
@@ -219,6 +230,14 @@ function calc() {
   if (hasTree('warg1')) allUnit *= 1.5;   // Gilded Arms
   if (hasTree('wars1')) allUnit *= 1.5;   // Storm Blades
   if (hasTree('wara1')) allUnit *= 1.5;   // Aether Weapons
+  if (hasTree('xwar2'))                   // Quartermasters
+    allUnit *= 1 + 0.01 * (bCount('barracks') + bCount('armory') + bCount('warcollege') + bCount('siegeworkshop'));
+  if (hasTree('xwar4')) allUnit *= 1 + Math.min(1, 0.01 * invTotal()); // Gilded Armory
+  if (hasTree('xwar5') && night) allUnit *= 1.3;                      // Thunderhead
+  if (hasTree('xwar6'))                   // Pantheon of War
+    allUnit *= 1 + 0.10 * UNITS.filter(u => state[u.statKey] >= 100).length;
+  if (hasTree('xwar8') && momentum.until > Date.now()) // Momentum
+    allUnit *= 1 + 0.02 * momentum.stacks;
 
   // CROWN MASTER MULTIPLIER: final factor on ALL production & bounties
   // (the Sovereignty branch — scales off Crown Sigils in every form)
@@ -230,11 +249,12 @@ function calc() {
   if (hasTree('crown16')) sigilPct += 0.05;  // Apotheosis
   if (hasTree('crown6')) sigilPct *= 1.25;   // Sigil Polish
   if (hasTree('crown14')) sigilPct *= 1.5;   // Crown of Crowns
-  let sigilMaster = 1 + sigilPct * state.sigilsEver;
+  let sigilMaster = 1 + sigilPct * state.sigilsEver * (hasTree('xcrown5') ? 1.2 : 1); // Census of Storms
   const titheCap = hasTree('crown8') ? 2 : 1;                        // Twin Tithes
   if (hasTree('crown2')) sigilMaster *= 1 + Math.min(1 * titheCap, 0.005 * state.sigils);
   if (hasTree('crown9')) sigilMaster *= 1 + 0.002 * Math.max(0, state.sigilsEver - state.sigils);
   if (hasTree('crown18')) sigilMaster *= 2;                          // Sovereign of Ages
+  if (hasTree('xcrown6')) sigilMaster *= 1 + 0.01 * ownedNodeCount(); // Throne of Ages
   c.sigilMaster = sigilMaster;
 
   // global gold multiplier (applies to buildings AND kill bounties)
@@ -248,7 +268,7 @@ function calc() {
   goldMult *= (1 + 0.05 * decree) * (1 + 0.05 * bUp('mint_standard'));
   goldMult *= 1 + DISTRICT_GOLD_BONUS * (state.districts.length - 1);
   goldMult *= 1 + E.gold / 100;
-  if (state.spire && state.spire.crowned) goldMult *= 2; // Crown of the Silver Spire — forever
+  if (state.spire && state.spire.crowned) goldMult *= hasTree('xspire4') ? 3 : 2; // Crown of the Silver Spire — forever (Gilded Crown: x3)
   /* era gates (Imperial Decree doubles their bonus part) */
   const gateBoost = hasTree('crown11') ? 2 : 1;
   const gateBonus = [0, 0, 0.25, 0.5, 0.75, 1, 1.5]; // by era
@@ -269,11 +289,17 @@ function calc() {
   if (hasTree('crown12')) goldMult *= 1 + 0.05 * state.ascensions; // Dynasty
   if (hasTree('crown3')) goldMult *= 1 + 0.15 * gatesOwned;        // Crown Authority
   if (hasTree('crown5')) goldMult *= 1 + Math.min(1.5 * titheCap, 0.03 * pendingSigils()); // Pending Glory
+  if (hasTree('xcrown1')) goldMult *= 1 + 0.02 * state.districts.length; // Royal Census
+  if (hasTree('xpros4')) goldMult *= 1 + Math.min(1.5, 0.03 * (bCount('mint') + bCount('bank'))); // Counting Houses
+  if (hasTree('xmys6')) goldMult *= 1 + Math.min(1, state.mana / 100000); // Aether Tide
+  if (hasTree('xspirit5') && night) goldMult *= 1.25; // Spirit Lanterns
   /* day bonus: Shrines of Dawn + Astral Clock + Sun Sigils */
   let dayBonus = (DAY_GOLD_BONUS + 0.03 * bCount('shrine')) *
     (hasTree('mys6') ? 1.5 : 1) * (hasTree('mysg2') ? 2 : 1);
   c.dayBonus = dayBonus;
-  if (!night) goldMult *= 1 + dayBonus;
+  /* Long Dusk: the day bonus lingers through the first 60s of night */
+  const duskLinger = hasTree('xmys8') && night && (state.cycleSec % CYCLE_SEC) < DAY_SEC + 60;
+  if (!night || duskLinger) goldMult *= 1 + dayBonus;
   c.goldMult = goldMult;
 
   // per-building production multipliers from building upgrades & synergies
@@ -297,13 +323,22 @@ function calc() {
     crystalmine: 1 + 0.20 * bUp('crystal_resonance'),
     worldtree: 1 + 0.20 * bUp('tree_blessing'),
   };
+  if (hasTree('xpros1')) { // Market Day
+    prodMult.tavern = (prodMult.tavern || 1) * 2;
+    prodMult.market = (prodMult.market || 1) * 2;
+  }
+  if (hasTree('xpros2')) // Caravanserai
+    for (const id of ['market', 'fishmarket', 'harbor', 'tradeport'])
+      prodMult[id] = (prodMult[id] || 1) * 1.75;
   c.prodMult = prodMult;
 
   const prod = { gold: 0, wood: 0, stone: 0, mana: 0 };
   for (const b of BUILDINGS) {
     const n = bCount(b.id);
     if (!n) continue;
-    const m = prodMult[b.id] || 1;
+    let m = prodMult[b.id] || 1;
+    if (hasTree('xind4')) m *= 1 + 0.10 * satTierFor(n); // Boomtowns
+    if (hasTree('xind8') && n >= 100) m *= 2;            // Genesis Engines
     for (const res in b.prod) prod[res] += b.prod[res] * n * m;
   }
   let manaMult = 1;
@@ -317,6 +352,11 @@ function calc() {
   if (hasTree('myss1')) manaMult *= 2;    // Storm Mana
   if (hasTree('mysa1')) manaMult *= 2;    // Aether Mind
   if (hasTree('mysa3')) manaMult *= 3;    // Mana Singularity
+  if (hasTree('xmys1') && night) manaMult *= 1.5;       // Moonlit Font
+  if (hasTree('xmys3')) manaMult *= 1 + 0.01 * state.walls; // Attuned Walls
+  if (hasTree('xmys4'))                   // Scholarly Circle
+    manaMult *= 1 + 0.03 * Object.keys(state.skills).filter(k => state.skills[k]).length;
+  if (hasTree('xmys5')) manaMult *= 1 + 0.03 * (state.zone - 1); // Charged Air
   manaMult *= 1 + E.mana / 100;
   /* Industry branch: wood & stone separately */
   let woodMult = 1 + E.res / 100;
@@ -334,6 +374,10 @@ function calc() {
   if (hasTree('inds3')) stoneMult *= 2;   // Thunder Drills
   if (hasTree('inda1')) woodMult *= 2;    // Aether Saws
   if (hasTree('inda2')) stoneMult *= 2;   // Aether Drills
+  if (hasTree('xind3')) {                 // Mule Trains
+    const dm = 1 + 0.05 * state.districts.length;
+    woodMult *= dm; stoneMult *= dm;
+  }
   let goldProd = goldMult * (hasTree('pros2') ? 1.25 : 1);
   if (hasTree('pros4')) goldProd *= 1.3;  // Stone Granaries
   let industrial = hasTree('ind7') ? 1.25 : 1;
@@ -342,6 +386,13 @@ function calc() {
   if (hasTree('inds1')) industrial *= 1.25;   // Storm Engines
   if (hasTree('prosa3')) industrial *= 1.5;   // Economy of Light
   if (hasTree('inda3')) industrial *= 1.25;   // World Engine
+  if (hasTree('xind2') && night) industrial *= 1.2;  // Night Shifts
+  if (hasTree('xind5'))                       // Automated Looms
+    industrial *= 1 + 0.005 * Object.values(state.bUp).reduce((a, b) => a + b, 0);
+  if (hasTree('xind6')) industrial *= 1 + Math.min(1, 0.25 * bCount('wonder')); // Wonder Engines
+  if (hasTree('xcrown2')) industrial *= 1 + 0.10 * gatesOwned; // Jubilees
+  if (hasTree('auto12')) industrial *= 1.15;  // Brass Foremen
+  if (hasTree('auto18')) industrial *= 1.25;  // The Grand Automaton
   /* per-resource global factors (also used by the shop's per-each display).
      sigilMaster is the FINAL multiplier on everything. */
   c.prodFactors = {
@@ -365,6 +416,7 @@ function calc() {
   if (hasSkill('hawk')) archerDps *= 1 + 0.02 * (state.zone - 1);   // Hawk Companions
   if (hasTree('war4')) archerDps *= 2;                 // Crossbows
   if (hasTree('warg2')) archerDps *= 2;                // Golden Legions
+  if (hasTree('xwar1')) archerDps *= 1 + 0.02 * (state.zone - 1); // Hunting Parties
   archerDps *= (1 + E.archer / 100) * allUnit;
 
   let mageDps = state.mage * 2 * Math.pow(1.25, state.magePower);
@@ -378,6 +430,7 @@ function calc() {
   if (hasTree('mys8')) mageDps *= 2;                   // Storm Callers
   if (hasTree('myss2')) mageDps *= 2;                  // Maelstrom
   if (hasTree('mysa2')) mageDps *= 2;                  // Archmage Ascendant
+  if (hasTree('xmys2') && night) mageDps *= 1.5;       // Starfall Hours
   mageDps *= (1 + E.mage / 100) * allUnit;
 
   let turretDps = state.turret * 6 * (1 + 0.10 * bCount('smith') + 0.10 * bCount('siegeworkshop'));
@@ -468,7 +521,7 @@ function calc() {
   click *= (1 + E.click / 100) * allUnit;
   if (hasSkill('meteor')) click += c.dps * 0.10;
   if (hasTree('wara3')) click += c.dps * 0.25;         // Avatar of War
-  c.critChance = Math.min(0.6, 0.02 * uUp('crit') + (hasTree('wars3') ? 0.10 : 0));
+  c.critChance = Math.min(0.6, 0.02 * uUp('crit') + (hasTree('wars3') ? 0.10 : 0) + (hasTree('xwar3') ? 0.05 : 0)); // Iron Resolve
   c.critMult = hasTree('wars3') ? 4 : 3;               // Eye of the Storm
 
   // ---- SPIRIT HANDS (the Spirit branch): passive ghost-clicks ----
@@ -489,11 +542,14 @@ function calc() {
   if (hasTree('spirit8')) spiritMult *= 2;
   if (hasTree('spiritg2')) spiritMult *= 2.5;
   if (hasTree('spirita2')) spiritMult *= 4;
+  if (hasTree('xspirit1')) spiritMult *= 1 + 0.01 * ownedNodeCount(); // Helpful Haunts
+  if (hasTree('xspirit6')) spiritMult *= 1 + 0.03 * state.ascensions; // Eternal Procession
   c.spiritRate = spiritRate;
   c.spiritDmg = click * spiritMult + (hasTree('spirits2') ? c.dps * 0.10 : 0); // Spirit Avatar
   c.spiritCritChance = hasTree('spirit5') ? Math.min(0.75, c.critChance + (hasTree('spirits3') ? 0.15 : 0)) : 0;
   c.spiritCritMult = hasTree('spiritg3') ? 5 : c.critMult;  // Soul Harvest
-  c.spiritDps = spiritRate * c.spiritDmg * (1 + c.spiritCritChance * (c.spiritCritMult - 1));
+  c.spiritDps = spiritRate * c.spiritDmg * (1 + c.spiritCritChance * (c.spiritCritMult - 1)) *
+    (hasTree('xspirit4') ? 1.15 : 1); // Twin Hauntings
   if (hasTree('spirita3')) click *= spiritMult;        // One With the Ghosts
 
   if (typeof portalUnitDead === 'function' && portalUnitDead('hero')) {
@@ -509,6 +565,9 @@ function calc() {
   if (hasSkill('midas')) killMult *= 1.5;
   if (hasSkill('kingsbanner')) killMult *= 1 + 0.01 * state.walls; // Banner of Kings
   if (hasTree('prosg3')) killMult *= 1.5;              // Royal Bounties
+  if (hasTree('xpros3')) killMult *= 1 + 0.03 * (state.zone - 1); // War Profiteers
+  if (hasTree('xpros5')) killMult *= 1 + 0.02 * state.walls;      // Storm Levies
+  if (hasTree('xpros6')) killMult *= 2;                           // Aether Bounties
   killMult *= 1 + E.bounty / 100;
   killMult *= sigilMaster;                             // master multiplier
   c.killMult = killMult;
@@ -521,10 +580,13 @@ function calc() {
   if (hasTree('for1')) dropMult *= 1.2;                // Keen Eyes
   if (hasTree('for5')) dropMult *= 1.3;                // Magpie's Instinct
   if (hasTree('forg3')) dropMult *= 1.4;               // Deep Pockets
+  if (hasTree('xfor4')) dropMult *= 1 + 0.10 * gatesOwned; // Hoard Sense
+  if (hasTree('xcrown3')) dropMult *= 1 + Math.min(0.6, 0.02 * pendingSigils()); // Tribute Fleets
   if (night) {
     let nightMult = hasTree('mys9') ? NIGHT_DROP_MULT * 2 : NIGHT_DROP_MULT;
     if (hasTree('mys6')) nightMult *= 1.5;             // Astral Clock
     if (hasTree('myss3')) nightMult *= 1.5;            // Night's Embrace
+    if (hasTree('xfor5')) nightMult *= 1.5;            // Lightning Luck
     dropMult *= nightMult;
   }
   c.dropMult = dropMult;
@@ -562,12 +624,18 @@ function costDisc() {
   return disc;
 }
 
+/* Blueprints: building cost growth eases from x1.15 to x1.14 per owned */
+function costGrowth() {
+  return hasTree('xind7') ? 1.14 : COST_GROWTH;
+}
+
 function buildingCost(b, owned, amount) {
   const disc = costDisc();
+  const g = costGrowth();
   const total = {};
   for (const res in b.cost) {
     let sum = 0;
-    for (let k = 0; k < amount; k++) sum += b.cost[res] * Math.pow(COST_GROWTH, owned + k);
+    for (let k = 0; k < amount; k++) sum += b.cost[res] * Math.pow(g, owned + k);
     total[res] = Math.ceil(sum * disc);
   }
   return total;
@@ -598,16 +666,18 @@ function earnGold(amount) {
 function maxAffordable(b) {
   const owned = bCount(b.id);
   const disc = costDisc();
+  const g = costGrowth();
   const sums = {};
   for (const r in b.cost) sums[r] = 0;
   let n = 0;
-  while (n < 1000) {
+  const lim = hasTree('auto10') ? 5000 : 1000; // Court of Cogs
+  while (n < lim) {
     let ok = true;
     for (const r in b.cost) {
-      if (Math.ceil((sums[r] + b.cost[r] * Math.pow(COST_GROWTH, owned + n)) * disc) > state[r]) { ok = false; break; }
+      if (Math.ceil((sums[r] + b.cost[r] * Math.pow(g, owned + n)) * disc) > state[r]) { ok = false; break; }
     }
     if (!ok) break;
-    for (const r in b.cost) sums[r] += b.cost[r] * Math.pow(COST_GROWTH, owned + n);
+    for (const r in b.cost) sums[r] += b.cost[r] * Math.pow(g, owned + n);
     n++;
   }
   return n;
@@ -780,6 +850,119 @@ function buyAllBuildingUpgrades() {
   if (rightTab === 'upgr' && !currentDetail) syncRightPanel();
 }
 
+/* ---------------- AUTOMATION (the 8th branch) ----------------
+   Lategame toggles: silent greedy buyers run on a timer.
+   Batches are small so a tick never stalls the frame.           */
+
+function autoToggleBtn(flag, nodeId, label, title) {
+  if (!hasTree(nodeId)) return null;
+  const btn = document.createElement('button');
+  const paint = () => {
+    btn.className = 'menu-btn auto-toggle' + (state.autoOn[flag] ? ' on' : '');
+    btn.textContent = (state.autoOn[flag] ? '⚙ ON · ' : '⚙ OFF · ') + label;
+  };
+  btn.title = title;
+  btn.onclick = () => { state.autoOn[flag] = !state.autoOn[flag]; paint(); save(); };
+  paint();
+  return btn;
+}
+
+function autoBuyBuildingUpgrades() {
+  let guard = 0;
+  while (guard++ < 40) {
+    let best = null;
+    for (const bid in BUILDING_UPGRADES) {
+      if (bCount(bid) < 1) continue;
+      for (const up of BUILDING_UPGRADES[bid]) {
+        const lvl = bUp(up.id);
+        if (lvl >= up.max) continue;
+        const cost = ceilCost(up.cost(lvl));
+        if (!canAfford(cost)) continue;
+        const s = costScore(cost);
+        if (!best || s < best.s) best = { bid, uid: up.id, s };
+      }
+    }
+    if (!best || !buyBuildingUpgradeStep(best.bid, best.uid)) break;
+  }
+}
+
+function autoBuyUnitUpgrades() {
+  let guard = 0;
+  while (guard++ < 40) {
+    let best = null;
+    for (const u of UNITS) {
+      if (!unitUnlocked(u)) continue;
+      if (u.id !== 'hero' && state[u.statKey] < 1) continue;
+      for (const sub of u.subs) {
+        const lvl = subLvl(sub);
+        if (lvl >= sub.max) continue;
+        const cost = ceilCost(sub.cost(lvl));
+        if (!canAfford(cost)) continue;
+        const s = costScore(cost);
+        if (!best || s < best.s) best = { uid: u.id, sid: sub.id, s };
+      }
+    }
+    if (!best || !buyUnitSubStep(best.uid, best.sid)) break;
+  }
+}
+
+function autoBuyBuildings() {
+  let bought = 0;
+  for (let i = 0; i < 5; i++) {
+    let best = null;
+    for (const b of BUILDINGS) {
+      if (!districtOwnedFor(b.id)) continue;
+      const cost = buildingCost(b, bCount(b.id), 1);
+      if (!canAfford(cost)) continue;
+      const s = costScore(cost);
+      if (!best || s < best.s) best = { b, cost, s };
+    }
+    if (!best) break;
+    pay(best.cost);
+    state.buildings[best.b.id] = bCount(best.b.id) + 1;
+    bought++;
+  }
+  if (bought) { renderCity(); invDirty = true; }
+}
+
+function autoLearnSkills() {
+  for (const s of SKILLS) {
+    if (hasSkill(s.id)) continue;
+    if (canAfford({ mana: Math.ceil(s.cost.mana * skillCostMult()) })) buySkill(s.id);
+  }
+}
+
+let autoAcc = 0, autoRuns = 0;
+function runAutomations(dt) {
+  const a = state.autoOn;
+  if (!a) return;
+  autoAcc += dt;
+  const period = hasTree('auto18') ? 1 : 5; // the Grand Automaton never rests
+  if (autoAcc < period) return;
+  autoAcc = 0;
+  autoRuns++;
+  if (a.bup && hasTree('auto13')) autoBuyBuildingUpgrades();
+  if (a.uup && hasTree('auto14')) autoBuyUnitUpgrades();
+  if (a.build && hasTree('auto15')) autoBuyBuildings();
+  if (a.skill && hasTree('auto16')) autoLearnSkills();
+  if (a.forge && hasTree('auto17') && autoRuns % 2 === 0) forgeAll(true);
+}
+
+/* Animated Armory: a dropped item slips into the first empty fitting slot */
+function autoEquipDrop(t, tier, a) {
+  if (!hasTree('auto9')) return;
+  const units = ITEMS[t].units || UNITS.map(u => u.id);
+  for (const uid of units) {
+    if (!unitActive(uid) || !state.equip[uid]) continue;
+    const i = state.equip[uid].indexOf(null);
+    if (i === -1) continue;
+    invAdd(t, tier, -1, a);
+    state.equip[uid][i] = { t, tier, a: a || null };
+    toast('AUTO-EQUIP: ' + itemName(t, tier, a) + ' → ' + UNITS.find(u => u.id === uid).name);
+    return;
+  }
+}
+
 function skillCostMult() {
   return (hasTree('mys2') ? 0.5 : 1) * (hasTree('mysg3') ? 0.5 : 1);
 }
@@ -843,11 +1026,13 @@ function dropItem(isBoss) {
   state.stats.itemsFound++;
   toast('LOOT: ' + itemName(d.t, d.tier, d.a) + (isBoss ? ' (boss)' : '') + '!');
   spawnFloater('ITEM!', 'item');
+  autoEquipDrop(d.t, d.tier, d.a); // Animated Armory
   if (hasTree('fors2') && Math.random() < 0.25) {     // Twin Drops
     const d2 = rollDrop();
     invAdd(d2.t, d2.tier, 1, d2.a);
     state.stats.itemsFound++;
     toast('TWIN DROP: ' + itemName(d2.t, d2.tier, d2.a) + '!');
+    autoEquipDrop(d2.t, d2.tier, d2.a);
   }
 }
 
@@ -938,6 +1123,8 @@ function damageMonster(dmg, fromClick) {
   const m = state.monster;
   if (!m) return;
   m.hp -= dmg;
+  /* Executioner: non-boss monsters below 15% HP are slain outright */
+  if (hasTree('xwar9') && !m.isBoss && m.hp > 0 && m.hp < m.maxHp * 0.15) m.hp = 0;
   if (fromClick) {
     const area = $('monster-area');
     area.classList.remove('hit');
@@ -947,17 +1134,38 @@ function damageMonster(dmg, fromClick) {
   if (m.hp <= 0) killMonster();
 }
 
+/* Momentum (xwar8): kill streak buff, runtime only */
+const momentum = { stacks: 0, until: 0 };
+let overkillDepth = 0;
+
 function killMonster() {
   const m = state.monster;
+  const overflow = hasTree('xwar7') ? -m.hp : 0; // Overkill: m.hp is the negative remainder
+  if (hasTree('xwar8')) {                        // Momentum
+    if (Date.now() > momentum.until) momentum.stacks = 0;
+    momentum.stacks = Math.min(25, momentum.stacks + 1);
+    momentum.until = Date.now() + 10000;
+  }
   let bounty = m.gold * C.killMult;
   if (m.isBoss) bounty *= 1 + (C.equip.boss || 0) / 100;
+  if (m.isBoss && hasTree('xfor1')) bounty *= 1.5; // Giantslayer Purse
   earnGold(bounty);
   state.totalKills++;
   if (m.isBoss) state.stats.bossKills++;
   spawnFloater('+' + fmt(bounty) + ' gold', 'gold');
 
   let base = (m.isBoss ? BOSS_DROP_CHANCE * (hasTree('for6') ? 2 : 1) : DROP_CHANCE) + (bUp('alch_phil') ? 0.005 : 0);
-  if (Math.random() < Math.min(0.75, base * C.dropMult)) dropItem(m.isBoss);
+  let dropped = false;
+  if (m.isBoss && hasTree('xfor3')) dropped = true; // Trophy Cases: bosses always drop
+  else if (Math.random() < Math.min(0.75, base * C.dropMult)) dropped = true;
+  if (hasTree('xfor7') && !dropped) {              // Pity of the Gods
+    state.dryKills = (state.dryKills || 0) + 1;
+    if (state.dryKills >= 30) dropped = true;
+  }
+  if (dropped) {
+    state.dryKills = 0;
+    dropItem(m.isBoss);
+  }
 
   state.killIdx++;
   if (state.killIdx > KILLS_PER_ZONE) {
@@ -967,6 +1175,13 @@ function killMonster() {
     toast('Zone ' + state.zone + ' — ' + zoneName(state.zone) + '! City income +2%');
   }
   spawnMonster();
+  /* Overkill: the excess blow lands on the freshly spawned monster
+     (depth-capped so one huge hit can't stall the frame) */
+  if (overflow > 0 && overkillDepth < 30) {
+    overkillDepth++;
+    damageMonster(overflow, false);
+    overkillDepth--;
+  }
 }
 
 function onMonsterClick() {
@@ -979,6 +1194,10 @@ function onMonsterClick() {
   } else {
     spawnFloater('-' + fmt(dmg), 'dmg');
   }
+  /* Golden Touch: clicks plunder gold at the monster's bounty rate */
+  const m = state.monster;
+  if (hasTree('xpros7') && m && m.maxHp > 0)
+    earnGold(Math.min(dmg, Math.max(0, m.hp)) * 0.10 * (m.gold / m.maxHp) * C.killMult);
   damageMonster(dmg, true);
   if (hasSkill('echo') && Math.random() < 0.2) {       // Echo Strike
     spawnFloater('ECHO -' + fmt(dmg), 'crit');
@@ -1002,11 +1221,21 @@ function ascend() {
   state.sigilsEver += gain;
   state.ascensions++;
 
+  /* Coronation Largesse: bonus Sigils per gate — spendable, but they don't
+     count as "earned" (that would eat into future pending Sigils) */
+  let largesse = 0;
+  if (hasTree('xcrown7')) {
+    for (let e = 2; e <= 6; e++) if (hasTree('era' + e)) largesse++;
+    state.sigils += largesse;
+    state.bonusSigils = (state.bonusSigils || 0) + largesse;
+  }
+
   const keep = {
     lifetimeGold: state.lifetimeGold, highestZone: state.highestZone, totalKills: state.totalKills,
     sigils: state.sigils, sigilsEver: state.sigilsEver, ascensions: state.ascensions,
+    bonusSigils: state.bonusSigils || 0,
     tree: state.tree, inv: state.inv, equip: state.equip, stats: state.stats,
-    buyAmount: state.buyAmount, lastSave: Date.now(),
+    buyAmount: state.buyAmount, autoOn: state.autoOn, lastSave: Date.now(),
     /* Rift Portal: stages, cards and deaths reset — permanent
        upgrades (elixirs, satchel slots) and supplies are kept */
     portal: { ...(state.portal || {}), stage: 0, cards: [], deadUntil: {}, team: [], flaskArmed: false },
@@ -1028,7 +1257,8 @@ function ascend() {
   closeDetail();
   closePrestige();
   invDirty = true;
-  toast('Ascension ' + state.ascensions + '! +' + gain + ' Crown Sigils');
+  toast('Ascension ' + state.ascensions + '! +' + gain + ' Crown Sigils' +
+    (largesse ? ' (+' + largesse + ' Coronation bonus)' : ''));
   save();
 }
 
@@ -1038,6 +1268,12 @@ function applyTreeStarts() {
     state.buildings.farm = (state.buildings.farm || 0) + 5;
     state.buildings.lumber = (state.buildings.lumber || 0) + 2;
     state.buildings.quarry = (state.buildings.quarry || 0) + 2;
+  }
+  if (hasTree('xind1')) { state.wood += 250; state.stone += 250; } // Stockpiles
+  if (hasTree('xcrown4') && state.zone < 5) { // Regent's Writ
+    state.zone = 5;
+    state.killIdx = 1;
+    if (state.highestZone < 5) state.highestZone = 5;
   }
 }
 
@@ -1054,6 +1290,21 @@ function applyNodeInstant(id) {
     toast('Royal Charter: 5 Farms, 2 Lumber Mills and 2 Quarries granted!');
     renderCity();
   }
+  if (id === 'xind1') {
+    state.wood += 250; state.stone += 250;
+    toast('Stockpiles: +250 Wood, +250 Stone!');
+  }
+  if (id === 'xfor6') {
+    state.equip.hero.push(null);
+    toast('Reliquary Straps: the Hero can carry one more item!');
+  }
+  /* Automation unlocks change buttons all over the UI — rebuild it */
+  if (id.startsWith('auto')) {
+    buildShop();
+    buildUnitCards();
+    syncRightPanel();
+    refreshAmtLocks();
+  }
 }
 
 function ownedNodeCount() {
@@ -1064,9 +1315,15 @@ function eraUnlocked(era) {
   return era === 1 || hasTree('era' + era);
 }
 
+/* a node's requirements as a list (requires may be an id or an array) */
+function nodeReqs(node) {
+  if (!node.requires) return [];
+  return Array.isArray(node.requires) ? node.requires : [node.requires];
+}
+
 function nodeAvailable(node) {
   if (hasTree(node.id)) return false;
-  if (node.requires && !hasTree(node.requires)) return false;
+  if (nodeReqs(node).some(r => !hasTree(r))) return false;
   if (node.gate) {
     if (ownedNodeCount() < node.needNodes) return false;
   } else if (!eraUnlocked(node.era)) {
@@ -1112,11 +1369,13 @@ function load() {
 function offlineProgress() {
   const elapsed = (Date.now() - (state.lastSave || Date.now())) / 1000;
   if (elapsed < 60) return;
-  const secs = Math.min(elapsed, 8 * 3600); // cap 8h
+  const capH = hasTree('auto8') ? 16 : 8;            // Tireless Scribes
+  const rate = hasTree('auto7') ? 0.75 : 0.5;        // Counting Engines
+  const secs = Math.min(elapsed, capH * 3600);
   const c = calc();
   const gains = [];
   for (const res of RESOURCES) {
-    const amt = c.prod[res] * secs * 0.5; // offline at 50% rate
+    const amt = c.prod[res] * secs * rate;
     if (amt <= 0) continue;
     if (res === 'gold') earnGold(amt); else state[res] += amt;
     gains.push(fmt(amt) + ' ' + RES_META[res].name);
@@ -1189,11 +1448,34 @@ function costHtml(cost) {
 
 /* ---------------- buy amount (shared by shop, units & details) ---------------- */
 
+/* buy amounts beyond x1 are unlocked by the Automation branch */
+function amtUnlocked(v) {
+  if (String(v) === '1') return true;
+  if (String(v) === '10') return hasTree('auto1');
+  return hasTree('auto2'); // 100 / max / next10
+}
+
 function setBuyAmount(v) {
+  if (!amtUnlocked(v)) return;
   state.buyAmount = isNaN(Number(v)) ? v : Number(v);
   for (const b of document.querySelectorAll('.amt-btn'))
     b.classList.toggle('active', String(state.buyAmount) === b.dataset.amt);
   refreshShop();
+}
+
+/* apply Automation-branch locks to every buy-amount button in the DOM
+   (covers the static #amt-toggle strip in the building shop too) */
+function refreshAmtLocks() {
+  for (const btn of document.querySelectorAll('.amt-btn')) {
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent.replace('🔒', '');
+    const locked = !amtUnlocked(btn.dataset.amt);
+    btn.disabled = locked;
+    btn.textContent = (locked ? '🔒' : '') + btn.dataset.label;
+    btn.title = locked
+      ? 'Unlock in the Ascension tree — Automation branch (' +
+        (btn.dataset.amt === '10' ? 'Buying Ledgers' : 'Procurement Office') + ').'
+      : (btn.dataset.amt === 'next10' ? 'Round up to the next multiple of 10' : '');
+  }
 }
 
 /* a compact x1/x10/x100/MAX strip, used in the left panel and detail pages */
@@ -1204,10 +1486,18 @@ function makeAmtToggle() {
     const btn = document.createElement('button');
     btn.className = 'amt-btn';
     btn.dataset.amt = v;
-    btn.textContent = v === 'max' ? 'MAX' : v === 'next10' ? '⌖10' : 'x' + v;
-    if (v === 'next10') btn.title = 'Round up to the next multiple of 10';
-    btn.onclick = () => setBuyAmount(v);
-    btn.classList.toggle('active', String(state.buyAmount) === v);
+    const label = v === 'max' ? 'MAX' : v === 'next10' ? '⌖10' : 'x' + v;
+    if (amtUnlocked(v)) {
+      btn.textContent = label;
+      if (v === 'next10') btn.title = 'Round up to the next multiple of 10';
+      btn.onclick = () => setBuyAmount(v);
+      btn.classList.toggle('active', String(state.buyAmount) === v);
+    } else {
+      btn.textContent = '🔒' + label;
+      btn.disabled = true;
+      btn.title = 'Unlock in the Ascension tree — Automation branch (' +
+        (v === '10' ? 'Buying Ledgers' : 'Procurement Office') + ').';
+    }
     box.appendChild(btn);
   }
   return box;
@@ -1452,10 +1742,26 @@ function renderUpgradesTab() {
   actions.className = 'bag-actions';
   const allBtn = document.createElement('button');
   allBtn.className = 'menu-btn';
-  allBtn.textContent = '💰 BUY AS MUCH AS POSSIBLE';
-  allBtn.title = 'Buy the cheapest available upgrades over and over until the resources run out';
-  allBtn.onclick = buyAllBuildingUpgrades;
+  if (hasTree('auto3')) {
+    allBtn.textContent = '💰 BUY AS MUCH AS POSSIBLE';
+    allBtn.title = 'Buy the cheapest available upgrades over and over until the resources run out';
+    allBtn.onclick = buyAllBuildingUpgrades;
+  } else {
+    allBtn.textContent = '🔒 BUY AS MUCH AS POSSIBLE';
+    allBtn.title = 'Unlock in the Ascension tree — Automation branch (Steward of Works).';
+    allBtn.disabled = true;
+  }
   actions.appendChild(allBtn);
+  /* automation toggles (Age of Storms/Aether nodes) */
+  for (const t of [
+    ['bup', 'auto13', 'AUTO UPGRADES', 'The Brass Steward buys building upgrades for you.'],
+    ['uup', 'auto14', 'AUTO UNITS', 'The Iron Quartermaster buys unit upgrades for you.'],
+    ['build', 'auto15', 'AUTO BUILD', 'The Clockwork Architect builds the cheapest buildings for you.'],
+    ['skill', 'auto16', 'AUTO SKILLS', 'The Arcane Vizier learns affordable Arcane Skills for you.'],
+  ]) {
+    const btn = autoToggleBtn(t[0], t[1], t[2], t[3]);
+    if (btn) actions.appendChild(btn);
+  }
   list.appendChild(actions);
 
   /* every upgrade of every built building, sorted by how affordable it is */
@@ -1620,9 +1926,15 @@ function buildUnitDetail(unitId) {
   }
   const uAll = document.createElement('button');
   uAll.className = 'menu-btn detail-buyall';
-  uAll.textContent = '💰 BUY ALL UPGRADES';
-  uAll.title = 'Buy the cheapest of this unit\'s upgrades over and over until the resources run out';
-  uAll.onclick = () => buyAllUnitUpgradesFor(u.id);
+  if (hasTree('auto3')) {
+    uAll.textContent = '💰 BUY ALL UPGRADES';
+    uAll.title = 'Buy the cheapest of this unit\'s upgrades over and over until the resources run out';
+    uAll.onclick = () => buyAllUnitUpgradesFor(u.id);
+  } else {
+    uAll.textContent = '🔒 BUY ALL UPGRADES';
+    uAll.title = 'Unlock in the Ascension tree — Automation branch (Steward of Works).';
+    uAll.disabled = true;
+  }
   box.appendChild(uAll);
 
   // arcane skills — every unit has its own now
@@ -1799,9 +2111,15 @@ function buildBuildingDetail(bid) {
     }
     const bAll = document.createElement('button');
     bAll.className = 'menu-btn detail-buyall';
-    bAll.textContent = '💰 BUY ALL UPGRADES';
-    bAll.title = 'Buy the cheapest of this building\'s upgrades over and over until the resources run out';
-    bAll.onclick = () => buyAllBuildingUpgradesFor(bid);
+    if (hasTree('auto3')) {
+      bAll.textContent = '💰 BUY ALL UPGRADES';
+      bAll.title = 'Buy the cheapest of this building\'s upgrades over and over until the resources run out';
+      bAll.onclick = () => buyAllBuildingUpgradesFor(bid);
+    } else {
+      bAll.textContent = '🔒 BUY ALL UPGRADES';
+      bAll.title = 'Unlock in the Ascension tree — Automation branch (Steward of Works).';
+      bAll.disabled = true;
+    }
     box.appendChild(bAll);
     const note = document.createElement('div');
     note.className = 'detail-note';
@@ -1832,8 +2150,9 @@ function unequipAll() {
   if (n) { toast('Unequipped ' + n + ' item(s).'); rebuildDetail(); }
 }
 
-/* cascade-forge everything: 4x T1 -> 2x T2 -> 1x T3 ... */
-function forgeAll() {
+/* cascade-forge everything: 4x T1 -> 2x T2 -> 1x T3 ...
+   quiet = the Phantom Smith automaton: no toasts, no empty-bag nagging */
+function forgeAll(quiet) {
   let total = 0, changed = true;
   while (changed) {
     changed = false;
@@ -1849,9 +2168,11 @@ function forgeAll() {
   }
   if (total) {
     state.stats.itemsCombined += total;
-    toast('FORGE ALL: ' + total + ' combination(s) made!');
-    rebuildDetail();
-  } else {
+    if (!quiet) {
+      toast('FORGE ALL: ' + total + ' combination(s) made!');
+      rebuildDetail();
+    }
+  } else if (!quiet) {
     toast('Nothing to forge — need 2 identical items.');
   }
 }
@@ -1866,9 +2187,17 @@ function renderBag() {
   actions.className = 'bag-actions';
   const forgeBtn = document.createElement('button');
   forgeBtn.className = 'menu-btn';
-  forgeBtn.textContent = 'FORGE ALL';
-  forgeBtn.title = 'Combine every pair of identical items, cascading to higher tiers';
-  forgeBtn.onclick = forgeAll;
+  if (hasTree('auto4')) {
+    forgeBtn.textContent = 'FORGE ALL';
+    forgeBtn.title = 'Combine every pair of identical items, cascading to higher tiers';
+    forgeBtn.onclick = () => forgeAll();
+  } else {
+    forgeBtn.textContent = '🔒 FORGE ALL';
+    forgeBtn.title = 'Unlock in the Ascension tree — Automation branch (Bellows Engines).';
+    forgeBtn.disabled = true;
+  }
+  const smithBtn = autoToggleBtn('forge', 'auto17', 'AUTO FORGE', 'The Phantom Smith forges your bag every 10s.');
+  if (smithBtn) actions.appendChild(smithBtn);
   const unequipBtn = document.createElement('button');
   unequipBtn.className = 'menu-btn';
   unequipBtn.textContent = 'UNEQUIP ALL';
@@ -2359,7 +2688,8 @@ function removeChest() {
   if (!activeChest) return;
   activeChest.el.remove();
   activeChest = null;
-  const wait = (8000 + Math.random() * 6000) * (hasTree('for2') ? 0.75 : 1); // Treasure Maps
+  let wait = (8000 + Math.random() * 6000) * (hasTree('for2') ? 0.75 : 1); // Treasure Maps
+  if (hasTree('auto6')) wait *= 0.5; // Punctual Couriers
   nextChestAt = Date.now() + wait;
 }
 
@@ -2368,26 +2698,30 @@ function lootChest() {
   state.stats.chestsFound++;
   const m = state.monster;
   const r = Math.random();
+  const jackpot = hasTree('xfor8') && Math.random() < 0.10; // Jackpot Chests
+  const chestMult = (hasTree('xfor2') ? 2 : 1) * (jackpot ? 10 : 1);
+  if (jackpot) toast('💰 JACKPOT CHEST!');
   if (r < 0.25) {
     const d = rollDrop();
-    if (Math.random() < 0.12 && d.tier === 1) d.tier = 2; // chests skew higher
+    if (Math.random() < (hasTree('xfor2') ? 0.35 : 0.12) && d.tier === 1) d.tier = 2; // chests skew higher
+    if (jackpot) d.tier += 2;
     invAdd(d.t, d.tier, 1, d.a);
     state.stats.itemsFound++;
     toast('CHEST: ' + itemName(d.t, d.tier, d.a) + '!');
   } else if (r < 0.55) {
-    const amt = Math.max(25, C.prod.gold * 30 + (m ? m.gold * C.killMult * 3 : 0));
+    const amt = Math.max(25, C.prod.gold * 30 + (m ? m.gold * C.killMult * 3 : 0)) * chestMult;
     earnGold(amt);
     toast('CHEST: +' + fmt(amt) + ' Gold!');
   } else if (r < 0.72) {
-    const amt = Math.max(15, C.prod.wood * 40);
+    const amt = Math.max(15, C.prod.wood * 40) * chestMult;
     state.wood += amt;
     toast('CHEST: +' + fmt(amt) + ' Wood!');
   } else if (r < 0.88) {
-    const amt = Math.max(10, C.prod.stone * 40);
+    const amt = Math.max(10, C.prod.stone * 40) * chestMult;
     state.stone += amt;
     toast('CHEST: +' + fmt(amt) + ' Stone!');
   } else {
-    const amt = Math.max(5, C.prod.mana * 40);
+    const amt = Math.max(5, C.prod.mana * 40) * chestMult;
     state.mana += amt;
     toast('CHEST: +' + fmt(amt) + ' Mana!');
   }
@@ -2397,7 +2731,10 @@ function lootChest() {
 function tickChests() {
   const now = Date.now();
   if (activeChest) {
-    if (now > activeChest.expireAt) removeChest();
+    if (now > activeChest.expireAt) {
+      if (hasTree('xspirit7')) lootChest(); // Grave Robbers: spirits grab what you missed
+      else removeChest();
+    }
   } else if (now >= nextChestAt) {
     spawnChest();
   }
@@ -2471,8 +2808,14 @@ function treeNodePos(node) {
     return [cx, cy - r];
   }
   const a = TREE_BRANCHES[node.branch].angle * Math.PI / 180;
-  const r = ERA_NODE_R0[node.era - 1] + node.step * TREE_NODE_STEP;
-  return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  const r = ERA_NODE_R0[node.era - 1] + node.step * TREE_NODE_STEP +
+    (node.side ? TREE_SIDE_OUT : 0);
+  let x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+  if (node.side) {
+    x += Math.cos(a + Math.PI / 2) * TREE_SIDE_OFF * node.side;
+    y += Math.sin(a + Math.PI / 2) * TREE_SIDE_OFF * node.side;
+  }
+  return [x, y];
 }
 
 function renderPrestige() {
@@ -2501,14 +2844,11 @@ function renderPrestige() {
   };
   for (const node of PRESTIGE_TREE) {
     const [x, y] = treeNodePos(node);
-    let from;
-    if (node.requires) {
-      const req = PRESTIGE_TREE.find(n => n.id === node.requires);
-      from = treeNodePos(req);
-    } else {
-      from = [cx, cy]; // chains from The Crown
-    }
-    line(from[0], from[1], x, y, hasTree(node.id));
+    const reqs = nodeReqs(node);
+    const froms = reqs.length
+      ? reqs.map(id => treeNodePos(PRESTIGE_TREE.find(n => n.id === id)))
+      : [[cx, cy]]; // chains from The Crown
+    for (const from of froms) line(from[0], from[1], x, y, hasTree(node.id));
   }
   world.appendChild(svg);
 
@@ -2852,6 +3192,11 @@ function tick() {
     toast(isNight()
       ? '☽ Night falls... monsters grow bold (+50% HP & bounty, x2 item drops).'
       : '☀ Dawn breaks over Aetherholm! (+25% gold production)');
+    if (!isNight() && hasTree('xmys7') && C) { // Witching Hour
+      const surge = C.prod.mana * 120;
+      state.mana += surge;
+      toast('🜍 Witching Hour: the dawn surge grants +' + fmt(surge) + ' Mana!');
+    }
   }
 
   C = calc();
@@ -2865,6 +3210,8 @@ function tick() {
       let dmg = C.spiritDmg;
       if (Math.random() < C.spiritCritChance) dmg *= C.spiritCritMult;
       damageMonster(dmg, false);
+      if (hasTree('xspirit4') && Math.random() < 0.15) damageMonster(dmg, false); // Twin Hauntings
+      if (hasTree('xspirit3')) state.mana += 0.5; // Soul Tithe
     }
   }
 
@@ -2874,8 +3221,13 @@ function tick() {
     if (res === 'gold') earnGold(amt); else state[res] += amt;
   }
 
+  /* Compound Interest: the treasury works for you, capped at production rate */
+  if (hasTree('xpros8') && state.gold > 0)
+    earnGold(Math.min(C.prod.gold, 0.005 * state.gold) / TICKS_PER_SEC);
+
   state.stats.playSec += TICK_MS / 1000;
 
+  runAutomations(TICK_MS / 1000);
   tickChests();
   updateHud();
   refreshShop();
@@ -2931,6 +3283,7 @@ function init() {
   /* left panel: buy-amount strip for recruiting */
   const ua = $('unit-amt');
   if (ua) ua.appendChild(makeAmtToggle());
+  refreshAmtLocks();
 
   for (const btn of document.querySelectorAll('.filter-btn')) {
     btn.onclick = () => {

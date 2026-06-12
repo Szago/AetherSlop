@@ -107,6 +107,7 @@ function portalEnsure(s) {
   p.team = normalizePortalTeam(Array.isArray(p.team) ? p.team : []);
   if (p.flaskArmed === undefined) p.flaskArmed = false; // Aether Flask queued for next battle
   if (p.auto === undefined) p.auto = false;             // auto-continue after victories
+  if (p.auto && !(s.tree && s.tree.auto5)) p.auto = false; // gated by Rift Standing Orders
   return s;
 }
 
@@ -149,11 +150,12 @@ function portalUnitStats(uid) {
   const cardDmg = 1 + 0.15 * portalCardCount(
     role === 'fighter' ? 'c_fighter' : role === 'ranged' ? 'c_ranged' : 'c_aoe');
   const cardHp = 1 + 0.12 * portalCardCount('c_hp');
+  const banners = hasTree('xrift1') ? 1.2 : 1; // Riftward Banners
   const P = portalUnitPower(uid);
   return {
     role,
-    hp: Math.ceil(P * r.hpM * perm * cardHp),
-    dmg: Math.max(1, P * r.dmgM * perm * cardDmg),
+    hp: Math.ceil(P * r.hpM * perm * cardHp * banners),
+    dmg: Math.max(1, P * r.dmgM * perm * cardDmg * banners),
     spd: r.spd,
   };
 }
@@ -472,10 +474,17 @@ function renderPortalLobby() {
 
   const auto = document.createElement('button');
   auto.id = 'pl-autobtn';
-  auto.className = 'pl-btn' + (p.auto ? ' on' : '');
-  auto.textContent = p.auto ? '♻ AUTO MODE: ON' : '♻ AUTO MODE: OFF';
-  auto.title = 'After each victory the next battle starts by itself. Card picks still wait for you; a defeat stops the chain.';
-  auto.onclick = () => { p.auto = !p.auto; renderPortalLobby(); };
+  if (hasTree('auto5')) {
+    auto.className = 'pl-btn' + (p.auto ? ' on' : '');
+    auto.textContent = p.auto ? '♻ AUTO MODE: ON' : '♻ AUTO MODE: OFF';
+    auto.title = 'After each victory the next battle starts by itself. Card picks still wait for you; a defeat stops the chain.';
+    auto.onclick = () => { p.auto = !p.auto; renderPortalLobby(); };
+  } else {
+    auto.className = 'pl-btn';
+    auto.textContent = '🔒 AUTO MODE';
+    auto.title = 'Unlock in the Ascension tree — Automation branch (Rift Standing Orders).';
+    auto.disabled = true;
+  }
   secT.appendChild(auto);
 
   const note = document.createElement('div');
@@ -819,7 +828,8 @@ function portalWin() {
 
   const lines = [];
   const g = Math.pow(ZONE_GOLD_GROWTH, stageN - 1);
-  const goldGain = 6 * g * 25 * (C ? C.killMult : 1) * (1 + 0.25 * portalCardCount('c_gold')) * (bossStage ? 3 : 1);
+  const goldGain = 6 * g * 25 * (C ? C.killMult : 1) * (1 + 0.25 * portalCardCount('c_gold')) * (bossStage ? 3 : 1) *
+    (hasTree('xrift2') ? 1.5 : 1); // Rift Plunder
   earnGold(goldGain);
   lines.push('<span class="gold">+' + fmt(goldGain) + ' Gold</span>');
 
@@ -830,7 +840,8 @@ function portalWin() {
     lines.push('+' + fmt(wood) + ' Wood · +' + fmt(stone) + ' Stone');
   }
 
-  const dropC = Math.min(0.95, (bossStage ? 1 : 0.4) * (C ? C.dropMult : 1) * (1 + 0.20 * portalCardCount('c_drop')));
+  const dropC = Math.min(0.95, (bossStage ? 1 : 0.4) * (C ? C.dropMult : 1) * (1 + 0.20 * portalCardCount('c_drop')) *
+    (hasTree('xrift2') ? 1.25 : 1)); // Rift Plunder
   if (Math.random() < dropC) {
     const d = rollDrop();
     invAdd(d.t, d.tier, 1, d.a);
@@ -840,6 +851,7 @@ function portalWin() {
 
   /* consumable drops — the Rift's real prize */
   const potRoll = (chance, key) => {
+    if (hasTree('xrift4')) chance = Math.min(1, chance * 2); // Alchemist's Favor
     if (Math.random() >= chance) return;
     p.pots[key]++;
     lines.push('<span class="item">🧪 ' + PORTAL_POTS[key].name + '</span> <span class="dim">— ' + PORTAL_POTS[key].desc + '</span>');
@@ -857,16 +869,24 @@ function portalLose(retreated) {
   const p = state.portal;
   p.losses++;
   const until = Date.now() + PORTAL_DEATH_MS;
-  const fallen = [];
+  const fallen = [], revived = [];
   for (const a of battle.allies) {
+    /* Standing Reserves: Phoenix Feathers are spent the moment they fall */
+    if (hasTree('auto11') && p.pots.revive > 0) {
+      p.pots.revive--;
+      revived.push(a.name);
+      continue;
+    }
     p.deadUntil[a.uid] = until;
     fallen.push(a.name);
   }
-  const lines = [
-    (retreated ? 'You fled the Rift...' : 'Your team was slain...'),
-    '<span class="dim">' + fallen.join(', ') + '</span>',
-    'DEAD for <b style="color:var(--hp)">10:00</b> — they give NO damage or item bonuses until they recover!',
-  ];
+  const lines = [(retreated ? 'You fled the Rift...' : 'Your team was slain...')];
+  if (fallen.length) {
+    lines.push('<span class="dim">' + fallen.join(', ') + '</span>');
+    lines.push('DEAD for <b style="color:var(--hp)">10:00</b> — they give NO damage or item bonuses until they recover!');
+  }
+  if (revived.length)
+    lines.push('<span class="item">🧪 Standing Reserves: ' + revived.join(', ') + ' revived by Phoenix Feather!</span>');
   showPortalResult(false, lines, 0);
 }
 
@@ -931,7 +951,8 @@ function showCardPick() {
   const row = document.createElement('div');
   row.className = 'pc-row';
   const pool = PORTAL_CARDS.slice();
-  for (let i = 0; i < 3 && pool.length; i++) {
+  const offers = hasTree('xrift3') ? 4 : 3; // Cartomancer
+  for (let i = 0; i < offers && pool.length; i++) {
     const card = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
     const el = document.createElement('div');
     el.className = 'pc-card';

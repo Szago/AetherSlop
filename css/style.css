@@ -1523,6 +1523,25 @@ body.night #cycle-chip { color: #9fb4d8; }
   border: 6px solid transparent;
   border-left: 8px solid #fff;
 }
+.auto-toggle { opacity: 0.75; }
+.auto-toggle.on {
+  opacity: 1;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.sp-way {
+  position: absolute;
+  left: 0; right: 0;
+  border-top: 2px dashed rgba(95, 217, 255, 0.35);
+  pointer-events: none;
+}
+.sp-way > span {
+  position: absolute;
+  right: 4px; top: -14px;
+  font-size: 8px;
+  color: rgba(95, 217, 255, 0.6);
+}
 #sp-crown {
   position: absolute;
   z-index: 5;
