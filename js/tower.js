@@ -23,6 +23,8 @@ const TW_DMG_MULT = { perfect: 4, great: 2, ok: 1 };
 const TW_MISS_HP = 0.12;               // a miss costs 12% of the hero's max HP
 const TW_TRIPLE_CHANCE = 0.15;         // chance a step becomes a 3-note burst
 const TW_NOTES_TO_KILL = 35;           // ~notes of GREAT damage to fell floor-1 boss
+const TW_BLESS_RES = ['wood', 'stone', 'mana']; // blessing pool — never gold
+const TW_BLESS_STEP = 1.05;            // each beaten floor: +5% production on one random resource
 
 /* per-floor difficulty: each boss is VERY slightly meaner.
    size: big & clustered early; spacing: the note grid SPREADS out
@@ -58,6 +60,13 @@ function towerEnsure(s) {
   if (t.best === undefined) t.best = 0;
   if (t.wins === undefined) t.wins = 0;
   if (t.losses === undefined) t.losses = 0;
+  if (!t.resMult) {
+    /* permanent production blessings — one roll per beaten floor, so saves
+       from before this feature are blessed retroactively */
+    t.resMult = { wood: 1, stone: 1, mana: 1 };
+    for (let i = 0; i < t.floor; i++)
+      t.resMult[TW_BLESS_RES[Math.floor(Math.random() * TW_BLESS_RES.length)]] *= TW_BLESS_STEP;
+  }
   return s;
 }
 
@@ -142,6 +151,21 @@ function renderTowerLobby() {
     'Hit them IN ORDER — clicking a later square just shakes the one you owe first. ' +
     'Combos add up to +50% damage. If the hero falls he is DEAD for 10 minutes — in the city too.</div>';
   box.appendChild(secH);
+
+  const secM = document.createElement('div');
+  secM.className = 'pl-section';
+  secM.innerHTML = '<div class="pl-head tw-head">TOWER BLESSINGS</div>' +
+    '<div class="pl-note" style="text-align:left">Every floor beaten blesses the city: a PERMANENT +' +
+    ((TW_BLESS_STEP - 1) * 100).toFixed(0) + '% production multiplier on a random resource other than Gold. ' +
+    'Blessings stack and survive Ascension.</div>';
+  const bchips = document.createElement('div');
+  bchips.className = 'pl-pots';
+  bchips.innerHTML = TW_BLESS_RES.map(r =>
+    '<div class="pl-pot" title="Permanent ' + RES_META[r].name + ' production multiplier earned from beaten floors.">' +
+    '<span style="color:' + RES_META[r].color + '">' + RES_META[r].name.toUpperCase() + '</span> <b>x' +
+    state.tower.resMult[r].toFixed(2) + '</b></div>').join('');
+  secM.appendChild(bchips);
+  box.appendChild(secM);
 
   const secS = document.createElement('div');
   secS.className = 'pl-section';
@@ -475,6 +499,13 @@ function towerWin() {
     state.stats.itemsFound++;
     lines.push('<span class="item">' + itemName(d.t, d.tier, d.a) + '</span>');
   }
+  /* the floor's blessing: +5% production on a random non-gold resource, forever */
+  towerEnsure(state);
+  const bless = TW_BLESS_RES[Math.floor(Math.random() * TW_BLESS_RES.length)];
+  state.tower.resMult[bless] *= TW_BLESS_STEP;
+  lines.push('<span style="color:' + RES_META[bless].color + '">★ BLESSING: +' +
+    ((TW_BLESS_STEP - 1) * 100).toFixed(0) + '% ' + RES_META[bless].name +
+    ' production, forever (now x' + state.tower.resMult[bless].toFixed(2) + ')</span>');
   lines.push('<span class="dim">' + counts.perfect + ' PERFECT · ' + counts.great + ' GREAT · ' +
     counts.ok + ' OK · ' + counts.miss + ' MISS — max combo ' + maxCombo + 'x</span>');
 

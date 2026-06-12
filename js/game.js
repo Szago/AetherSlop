@@ -395,11 +395,12 @@ function calc() {
   if (hasTree('auto18')) industrial *= 1.25;  // The Grand Automaton
   /* per-resource global factors (also used by the shop's per-each display).
      sigilMaster is the FINAL multiplier on everything. */
+  const twBless = (state.tower && state.tower.resMult) || {}; // Tower of Doom blessings (tower.js)
   c.prodFactors = {
     gold: goldProd * auraMult * industrial * sigilMaster,
-    wood: woodMult * auraMult * industrial * sigilMaster,
-    stone: stoneMult * auraMult * industrial * sigilMaster,
-    mana: manaMult * auraMult * industrial * sigilMaster,
+    wood: woodMult * auraMult * industrial * sigilMaster * (twBless.wood || 1),
+    stone: stoneMult * auraMult * industrial * sigilMaster * (twBless.stone || 1),
+    mana: manaMult * auraMult * industrial * sigilMaster * (twBless.mana || 1),
   };
   for (const res of RESOURCES) prod[res] *= c.prodFactors[res];
   c.prod = prod;
