@@ -17,7 +17,8 @@ function defaultRunState() {
     gold: 0, wood: 0, stone: 0, mana: 0,
     runGold: 0,                       // gold earned this run (for unlock reveals)
     buildings: {},                    // id -> count
-    sword: 0, archer: 0, mage: 0, magePower: 0, turret: 0, cleric: 0, golem: 0, dragon: 0, walls: 0,
+    sword: 0, archer: 0, mage: 0, magePower: 0, turret: 0, cleric: 0, golem: 0, dragon: 0,
+    knight: 0, plague: 0, valkyrie: 0, walls: 0,
     skills: {},                       // skill id -> true
     unitUp: {},                       // sub-upgrade id -> level
     bUp: {},                          // building upgrade id -> level
@@ -187,7 +188,7 @@ function unitActive(uid) {
 }
 
 function equipBonus() {
-  const E = { click: 0, archer: 0, mage: 0, turret: 0, cleric: 0, golem: 0, dragon: 0, bounty: 0, gold: 0, res: 0, mana: 0, luck: 0, boss: 0 };
+  const E = { click: 0, archer: 0, mage: 0, turret: 0, cleric: 0, golem: 0, dragon: 0, knight: 0, plague: 0, valkyrie: 0, bounty: 0, gold: 0, res: 0, mana: 0, luck: 0, boss: 0 };
   for (const uid in state.equip) {
     if (!unitActive(uid)) continue; // unrecruited units give nothing
     for (const it of state.equip[uid]) {
@@ -322,6 +323,8 @@ function calc() {
     timberworks: 1 + 0.20 * bUp('timber_lines'),
     crystalmine: 1 + 0.20 * bUp('crystal_resonance'),
     worldtree: 1 + 0.20 * bUp('tree_blessing'),
+    fishmarket: 1 + 0.20 * bUp('fishmarket_provisions'),
+    beekeeper: 1 + 0.20 * bUp('beekeeper_apiary'),
   };
   if (hasTree('xpros1')) { // Market Day
     prodMult.tavern = (prodMult.tavern || 1) * 2;
@@ -483,6 +486,44 @@ function calc() {
   if (hasTree('wara2')) dragonDps *= 2;                // Dragon Lords
   dragonDps *= (1 + E.dragon / 100) * allUnit;
 
+  let knightDps = state.knight * 14 * Math.pow(1.15, uUp('lances'));
+  knightDps *= Math.pow(1.25, uUp('barding'));         // Warhorse Barding training
+  if (uUp('charge')) knightDps *= 1.5;
+  knightDps *= 1 + 0.05 * bUp('tan_saddles') + 0.10 * bUp('fishmarket_provisions');
+  knightDps *= 1 + 0.03 * bCount('armory');            // armory synergy
+  if (hasSkill('cavalcade')) knightDps *= 2;           // Royal Cavalcade
+  if (hasSkill('lancewall'))                           // Wall of Lances
+    knightDps *= 1 + 0.03 * (bCount('barracks') + bCount('armory') + bCount('warcollege') + bCount('siegeworkshop'));
+  if (hasTree('xwar10')) knightDps *= 2;               // Knightly Orders
+  if (hasTree('xwar12')) knightDps *= 1.75;            // Cavalier Banners
+  if (hasTree('xwar13')) knightDps *= 2;               // The New Legions
+  knightDps *= (1 + E.knight / 100) * allUnit;
+
+  let plagueDps = state.plague * 120 * Math.pow(1.15, uUp('toxins'));
+  plagueDps *= Math.pow(1.25, uUp('miasma'));          // Spreading Miasma training
+  if (uUp('catalyst')) plagueDps *= 1.5;
+  plagueDps *= 1 + 0.05 * bCount('alchemist') + 0.05 * bCount('enchanter');
+  plagueDps *= 1 + 0.10 * bUp('alch_warbrew') + 0.10 * bUp('beekeeper_apiary');
+  if (hasSkill('pandemic')) plagueDps *= 2;            // Pandemic
+  if (hasSkill('corrosion'))                           // Corrosion
+    plagueDps *= 1 + 0.02 * (bCount('alchemist') + bCount('enchanter') + bCount('scriptorium') + bCount('beekeeper') + bCount('druid'));
+  if (hasTree('xmys10')) plagueDps *= 2;               // Plague Covens
+  if (hasTree('xmys11')) plagueDps *= 2;               // Alchemy of War
+  if (hasTree('xwar13')) plagueDps *= 2;               // The New Legions
+  plagueDps *= (1 + E.plague / 100) * allUnit;
+
+  let valkyrieDps = state.valkyrie * 800 * Math.pow(1.15, uUp('glaives'));
+  valkyrieDps *= Math.pow(1.25, uUp('tempest'));       // Tempest Wings training
+  if (uUp('valor')) valkyrieDps *= 1.5;
+  valkyrieDps *= 1 + 0.05 * bCount('observatory') + 0.03 * bCount('cathedral');
+  valkyrieDps *= 1 + 0.10 * bUp('obs_charts') + 0.05 * bUp('light_signals');
+  if (hasSkill('ragnarok')) valkyrieDps *= 1.5;        // Ragnarok
+  if (hasSkill('stormcall') && night) valkyrieDps *= 2; // Stormcall
+  if (hasTree('xwar11')) valkyrieDps *= 2;             // Stormhost
+  if (hasTree('xwar12')) valkyrieDps *= 1.75;          // Cavalier Banners
+  if (hasTree('xwar13')) valkyrieDps *= 2;             // The New Legions
+  valkyrieDps *= (1 + E.valkyrie / 100) * allUnit;
+
   let wallDps = state.walls * 2;
   wallDps *= 1 + 0.05 * uUp('moat');
   wallDps *= Math.pow(1.2, uUp('garrison'));           // Garrison Drills training
@@ -498,6 +539,9 @@ function calc() {
     if (portalUnitDead('cleric')) clericDps = 0;
     if (portalUnitDead('golem')) golemDps = 0;
     if (portalUnitDead('dragon')) dragonDps = 0;
+    if (portalUnitDead('knight')) knightDps = 0;
+    if (portalUnitDead('plague')) plagueDps = 0;
+    if (portalUnitDead('valkyrie')) valkyrieDps = 0;
     if (portalUnitDead('walls')) wallDps = 0;
   }
 
@@ -507,8 +551,12 @@ function calc() {
   c.clericDps = clericDps;
   c.golemDps = golemDps;
   c.dragonDps = dragonDps;
+  c.knightDps = knightDps;
+  c.plagueDps = plagueDps;
+  c.valkyrieDps = valkyrieDps;
   c.wallDps = wallDps;
-  c.dps = archerDps + mageDps + turretDps + clericDps + golemDps + dragonDps + wallDps;
+  c.dps = archerDps + mageDps + turretDps + clericDps + golemDps + dragonDps +
+    knightDps + plagueDps + valkyrieDps + wallDps;
 
   // click damage
   let click = (1 + state.sword) * Math.pow(2, Math.floor(state.sword / 25));
@@ -606,6 +654,9 @@ function unitDpsValue(uid) {
     case 'cleric': return C.clericDps;
     case 'golem': return C.golemDps;
     case 'dragon': return C.dragonDps;
+    case 'knight': return C.knightDps;
+    case 'plague': return C.plagueDps;
+    case 'valkyrie': return C.valkyrieDps;
     default: return C.wallDps;
   }
 }
@@ -1893,6 +1944,18 @@ function buildUnitDetail(unitId) {
       lines.push(['Golem level', lvl]);
       lines.push(['Golem DPS', fmt(C.golemDps)]);
       lines.push(['Blacksmith bonus', '+' + (bCount('smith') * 10) + '%']);
+    } else if (u.id === 'knight') {
+      lines.push(['Knights', lvl]);
+      lines.push(['Cavalry DPS', fmt(C.knightDps)]);
+      lines.push(['Saddle bonus', '+' + (bUp('tan_saddles') * 5 + bUp('fishmarket_provisions') * 10) + '%']);
+    } else if (u.id === 'plague') {
+      lines.push(['Alchemists', lvl]);
+      lines.push(['Toxin DPS', fmt(C.plagueDps)]);
+      lines.push(['Alchemy bonus', '+' + ((bCount('alchemist') + bCount('enchanter')) * 5) + '%']);
+    } else if (u.id === 'valkyrie') {
+      lines.push(['Valkyries', lvl]);
+      lines.push(['Storm DPS', fmt(C.valkyrieDps)]);
+      lines.push(['Observatory bonus', '+' + (bCount('observatory') * 5) + '%']);
     } else {
       lines.push(['Wall level', lvl]);
       lines.push(['Wall DPS', fmt(C.wallDps)]);
@@ -3027,6 +3090,7 @@ function renderMenu() {
         ['Spirit Hands DPS', () => C.spiritRate > 0 ? fmt(C.spiritDps) + ' (' + C.spiritRate + '/s)' : '—'],
         ['— Archers / Mages / Clerics', () => fmt(C.archerDps) + ' / ' + fmt(C.mageDps) + ' / ' + fmt(C.clericDps)],
         ['— Ballistae / Golem / Dragons / Walls', () => fmt(C.turretDps) + ' / ' + fmt(C.golemDps) + ' / ' + fmt(C.dragonDps) + ' / ' + fmt(C.wallDps)],
+        ['— Knights / Alchemists / Valkyries', () => fmt(C.knightDps) + ' / ' + fmt(C.plagueDps) + ' / ' + fmt(C.valkyrieDps)],
         ['Kill bounty multiplier', () => 'x' + C.killMult.toFixed(2)],
         ['Monsters slain', () => state.totalKills],
         ['Bosses slain', () => state.stats.bossKills],

@@ -23,9 +23,9 @@ const PORTAL_ROLES = {
 };
 
 const PORTAL_UNIT_ROLE = {
-  hero: 'fighter', golem: 'fighter', walls: 'fighter',
-  archer: 'ranged', turret: 'ranged', dragon: 'ranged',
-  mage: 'aoe', cleric: 'aoe',
+  hero: 'fighter', golem: 'fighter', walls: 'fighter', knight: 'fighter',
+  archer: 'ranged', turret: 'ranged', dragon: 'ranged', valkyrie: 'ranged',
+  mage: 'aoe', cleric: 'aoe', plague: 'aoe',
 };
 
 /* each unit's special — fires automatically when energy reaches its COST
@@ -39,6 +39,9 @@ const PORTAL_SPECIALS = {
   dragon: { name: 'Dragonfire',     cost: 130, desc: 'x1.5 damage to ALL enemies.' },
   mage:   { name: 'Meteor Nova',    cost: 100, desc: 'x2.2 damage to ALL enemies.' },
   cleric: { name: 'Healing Hymn',   cost: 80,  desc: 'Heals all allies for 25% of their max HP.' },
+  knight: { name: 'Lance Charge',   cost: 110, desc: 'x3 damage to its front-row target.' },
+  plague: { name: 'Toxic Cloud',    cost: 100, desc: 'x2.2 damage to ALL enemies.' },
+  valkyrie: { name: 'Thunder Dive', cost: 120, desc: 'x1.6 damage to ALL enemies.' },
 };
 
 /* enemy specials, by role — shown on their cards so you know what's coming */
@@ -751,6 +754,9 @@ function doSpecial(c, team, foes, isAlly) {
       case 'turret': hitOne(aliveFoes.slice().sort((a, b) => a.hp - b.hp)[0], 3); break;
       case 'dragon': hitMany(aliveFoes, 1.5); break;
       case 'mage': hitMany(aliveFoes, 2.2); break;
+      case 'knight': hitOne(pickTargets(c, foes)[0], 3); break;
+      case 'plague': hitMany(aliveFoes, 2.2); break;
+      case 'valkyrie': hitMany(aliveFoes, 1.6); break;
       case 'cleric':
         for (const a of team) healC(a, a.maxHp * 0.25);
         break;

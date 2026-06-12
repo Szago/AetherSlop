@@ -134,6 +134,8 @@ const BUILDING_UPGRADES = {
       info: 'Alchemist Mana +20% per level.' },
     { id: 'alch_phil', name: "Philosopher's Shard", max: 1, cost: () => ({ gold: 25000, mana: 120 }),
       info: 'Item drop chance +0.5% (absolute).' },
+    { id: 'alch_warbrew', name: 'War Brews', max: 10, cost: l => ({ gold: 60000 * Math.pow(3, l), mana: 200 * Math.pow(2, l) }),
+      info: 'Plague Alchemists +10% damage per level.' },
   ],
   smith: [
     { id: 'smith_forge', name: 'Master Forge', max: 10, cost: l => ({ gold: 9000 * Math.pow(3, l), stone: 80 * Math.pow(2.5, l) }),
@@ -236,7 +238,15 @@ const BUILDING_UPGRADES = {
   /* ---- late-game war synergies: every unit gets buildings to scale off ---- */
   tannery: [
     { id: 'tan_saddles', name: 'War Saddles', max: 10, cost: l => ({ gold: 80000 * Math.pow(3, l), wood: 500 * Math.pow(2.2, l) }),
-      info: 'Archers +5% AND Dragons +5% damage per level.' },
+      info: 'Archers +5%, Dragons +5% AND Knights +10% damage per level.' },
+  ],
+  fishmarket: [
+    { id: 'fishmarket_provisions', name: 'Salted Provisions', max: 10, cost: l => ({ gold: 120000 * Math.pow(3, l), wood: 600 * Math.pow(2.2, l) }),
+      info: 'Fish Markets +20% gold AND Knights +10% damage per level.' },
+  ],
+  beekeeper: [
+    { id: 'beekeeper_apiary', name: 'Venom Apiary', max: 10, cost: l => ({ gold: 1.5e7 * Math.pow(3, l), mana: 4000 * Math.pow(2, l) }),
+      info: 'Beekeepers +20% gold AND Plague Alchemists +10% damage per level.' },
   ],
   scriptorium: [
     { id: 'scrip_warglyphs', name: 'War Glyphs', max: 10, cost: l => ({ gold: 150000 * Math.pow(3, l), mana: 60 * Math.pow(2, l) }),
@@ -248,7 +258,7 @@ const BUILDING_UPGRADES = {
   ],
   observatory: [
     { id: 'obs_charts', name: 'Star Charts', max: 10, cost: l => ({ gold: 500000 * Math.pow(3, l), mana: 150 * Math.pow(2, l) }),
-      info: 'Dragons +10% damage per level.' },
+      info: 'Dragons +10% AND Valkyries +10% damage per level.' },
   ],
   harbor: [
     { id: 'harbor_ballistae', name: 'Naval Ballistae', max: 10, cost: l => ({ gold: 300000 * Math.pow(3, l), wood: 1200 * Math.pow(2.2, l) }),
@@ -268,7 +278,7 @@ const BUILDING_UPGRADES = {
   ],
   lighthouse: [
     { id: 'light_signals', name: 'Signal Fires', max: 10, cost: l => ({ gold: 8e6 * Math.pow(3, l), stone: 4000 * Math.pow(2.2, l) }),
-      info: 'Archers +5% AND Ballistae +5% damage per level.' },
+      info: 'Archers +5%, Ballistae +5% AND Valkyries +5% damage per level.' },
   ],
   groves: [
     { id: 'groves_feasts', name: 'Harvest Feasts', max: 10, cost: l => ({ gold: 1.2e7 * Math.pow(3, l), wood: 6000 * Math.pow(2.2, l) }),
@@ -378,6 +388,39 @@ const UNITS = [
     ],
   },
   {
+    id: 'knight', name: 'Royal Knights', portrait: 'knightp', icon: 'icoLance', slots: 2, statKey: 'knight',
+    lvlLabel: 'Knights', dpsLabel: 'CAVALRY DPS', unlock: { zone: 8 },
+    desc: 'Steel-clad lancers thundering out of the gates. Boosted by the Tannery & Fish Market.',
+    main: { name: 'Knight Lance', verb: 'Knight', cost: l => ({ gold: 4000 * Math.pow(1.55, l), wood: 40 * Math.pow(1.4, l) }), info: 'Each knight deals 14 idle DPS. +5% per Tannery saddle upgrade.' },
+    subs: [
+      { id: 'lances', name: 'Steel Lances', max: 20, cost: l => ({ gold: 9000 * Math.pow(2, l), stone: 60 * Math.pow(1.6, l) }), info: '+15% Knight damage per level.' },
+      { id: 'charge', name: 'Cavalry Charge', max: 1, cost: () => ({ gold: 250000, wood: 1500 }), info: 'Knight damage x1.5.' },
+      { id: 'barding', name: 'Warhorse Barding', max: Infinity, cost: l => ({ mana: 18 * Math.pow(1.6, l) }), info: '+25% Knight damage per level. Requires Mana.' },
+    ],
+  },
+  {
+    id: 'plague', name: 'Plague Alchemists', portrait: 'plaguep', icon: 'icoVial', slots: 2, statKey: 'plague',
+    lvlLabel: 'Alchemists', dpsLabel: 'TOXIN DPS', unlock: { zone: 14 },
+    desc: 'Masked bombers hurling vials of seething venom. Blessed by the Alchemist & Beekeeper.',
+    main: { name: 'Hire Alchemist', verb: 'Hire', cost: l => ({ gold: 120000 * Math.pow(1.55, l), mana: 80 * Math.pow(1.45, l) }), info: 'Each alchemist deals 120 idle DPS. +5% per Alchemist & Enchanter.' },
+    subs: [
+      { id: 'toxins', name: 'Refined Toxins', max: 20, cost: l => ({ gold: 400000 * Math.pow(2, l), mana: 200 * Math.pow(1.7, l) }), info: '+15% Plague damage per level.' },
+      { id: 'catalyst', name: "Philosopher's Catalyst", max: 1, cost: () => ({ mana: 80000 }), info: 'Plague damage x1.5.' },
+      { id: 'miasma', name: 'Spreading Miasma', max: Infinity, cost: l => ({ mana: 70 * Math.pow(1.65, l) }), info: '+25% Plague damage per level. Requires Mana.' },
+    ],
+  },
+  {
+    id: 'valkyrie', name: 'Storm Valkyries', portrait: 'valkyriep', icon: 'icoGlaive', slots: 2, statKey: 'valkyrie',
+    lvlLabel: 'Valkyries', dpsLabel: 'STORM DPS', unlock: { zone: 22 },
+    desc: 'Winged shield-maidens diving from thunderheads. Watched over by the Observatory & Cathedral.',
+    main: { name: 'Summon Valkyrie', verb: 'Summon', cost: l => ({ gold: 3e6 * Math.pow(1.6, l), mana: 800 * Math.pow(1.5, l) }), info: 'Each valkyrie deals 800 idle DPS. +5% per Observatory.' },
+    subs: [
+      { id: 'glaives', name: 'Lightning Glaives', max: 20, cost: l => ({ gold: 1.2e7 * Math.pow(2, l), mana: 2500 * Math.pow(1.7, l) }), info: '+15% Valkyrie damage per level.' },
+      { id: 'valor', name: "Valkyrie's Valor", max: 1, cost: () => ({ mana: 150000 }), info: 'Valkyrie damage x1.5.' },
+      { id: 'tempest', name: 'Tempest Wings', max: Infinity, cost: l => ({ mana: 260 * Math.pow(1.7, l) }), info: '+25% Valkyrie damage per level. Requires Mana.' },
+    ],
+  },
+  {
     id: 'walls', name: 'City Walls', portrait: 'wallseg', icon: 'icoWall', slots: 2, statKey: 'walls',
     lvlLabel: 'Wall Lv.', dpsLabel: 'WALL DPS',
     desc: 'Stone and timber. Archers on every rampart. Visible on the city map!',
@@ -415,6 +458,15 @@ const SKILLS = [
   /* dragon */
   { id: 'dragonsoul', unit: 'dragon', name: 'Dragon Soul',   cost: { mana: 250000 }, desc: 'Dragon damage x1.5.' },
   { id: 'wyrmpact', unit: 'dragon', name: 'Wyrm Pact',       cost: { mana: 600000 }, desc: 'Dragons deal DOUBLE damage at night.' },
+  /* knight */
+  { id: 'cavalcade', unit: 'knight', name: 'Royal Cavalcade', cost: { mana: 30000 },  desc: 'Knight damage x2.' },
+  { id: 'lancewall', unit: 'knight', name: 'Wall of Lances',  cost: { mana: 90000 },  desc: 'Knights deal +3% damage per military building (Barracks, Armory, War College, Siege Workshop).' },
+  /* plague */
+  { id: 'pandemic',  unit: 'plague', name: 'Pandemic',        cost: { mana: 120000 }, desc: 'Plague damage x2.' },
+  { id: 'corrosion', unit: 'plague', name: 'Corrosion',       cost: { mana: 320000 }, desc: 'Plague deal +2% damage per alchemy building (Alchemist, Enchanter, Scriptorium, Beekeeper, Druid).' },
+  /* valkyrie */
+  { id: 'ragnarok',  unit: 'valkyrie', name: 'Ragnarok',      cost: { mana: 280000 }, desc: 'Valkyrie damage x1.5.' },
+  { id: 'stormcall', unit: 'valkyrie', name: 'Stormcall',     cost: { mana: 650000 }, desc: 'Valkyries deal DOUBLE damage at night.' },
   /* walls */
   { id: 'midas',    unit: 'walls',  name: 'Midas Curse',     cost: { mana: 6500 },   desc: '+50% gold from kills.' },
   { id: 'kingsbanner', unit: 'walls', name: 'Banner of Kings', cost: { mana: 70000 }, desc: 'Gold per kill +1% per Wall level.' },
@@ -433,6 +485,9 @@ const ITEMS = {
   censer: { name: 'War Censer',      icon: 'icoCenser', units: ['cleric'], eff: 'cleric', base: 15, txt: 'Cleric damage' },
   core:   { name: 'Ember Core',      icon: 'icoCore',   units: ['golem'],  eff: 'golem',  base: 15, txt: 'Golem damage' },
   talon:  { name: 'Dragon Talon',    icon: 'icoTalon',  units: ['dragon'], eff: 'dragon', base: 15, txt: 'Dragon damage' },
+  lance:  { name: "Knight's Lance",  icon: 'icoLance',  units: ['knight'], eff: 'knight', base: 15, txt: 'Knight damage' },
+  vial:   { name: 'Vial of Venom',   icon: 'icoVial',   units: ['plague'], eff: 'plague', base: 15, txt: 'Plague damage' },
+  glaive: { name: 'Storm Glaive',    icon: 'icoGlaive', units: ['valkyrie'], eff: 'valkyrie', base: 15, txt: 'Valkyrie damage' },
   banner: { name: 'Watch Banner',    icon: 'icoBanner', units: ['walls'],  eff: 'bounty', base: 12, txt: 'gold per kill' },
   coin:   { name: 'Lucky Coin',      icon: 'icoGold',   units: null,       eff: 'gold',   base: 10, txt: 'ALL gold' },
   charm:  { name: 'Harvest Charm',   icon: 'icoCharm',  units: null,       eff: 'res',    base: 12, txt: 'Wood & Stone production' },
@@ -445,6 +500,7 @@ const ITEMS = {
 const AFFIX_NAMES = {
   sword: 'Slaying', quiver: 'Winds', orb: 'Sorcery', bolts: 'Piercing', censer: 'Devotion',
   core: 'Embers', talon: 'Dragons', banner: 'Plunder', coin: 'Wealth', charm: 'Harvest',
+  lance: 'Charging', vial: 'Plague', glaive: 'Storms',
   shard: 'Mana', moon: 'Luck', skull: 'Reaping',
 };
 
@@ -778,6 +834,7 @@ const PRESTIGE_TREE = (() => {
   n('war5', 2, 'war', 1, 'Steel Plate', 'Click damage x2.');
   n('xtow1', 2, 'war', 1, 'Tower Plunder', 'TOWER OF DOOM: floor rewards are DOUBLED (Gold, Wood & Stone).', { req: 'war5', side: -1 });
   n('war6', 2, 'war', 2, 'Drill Sergeants', 'ALL unit damage +25%.', { req: ['war5', 'xwar2'] });
+  n('xwar10', 2, 'war', 1, 'Knightly Orders', 'Royal Knight damage x2.', { req: 'war5', side: 1 });
   n('pros4', 2, 'pros', 0, 'Stone Granaries', 'Buildings produce +30% Gold.');
   n('xpros2', 2, 'pros', 0, 'Caravanserai', 'Markets, Fish Markets, Harbors & Trade Ports produce +75% Gold.', { req: 'pros4', side: 1 });
   n('xpros7', 2, 'pros', 1, 'Golden Touch', 'Your clicks PLUNDER: each click loots gold worth 10% of the damage dealt, at the monster\'s bounty rate.', { req: 'xpros2', side: 1 });
@@ -818,6 +875,7 @@ const PRESTIGE_TREE = (() => {
   n('xwar3', 3, 'war', 1, 'Iron Resolve', 'Hero crit chance +5% (absolute).', { req: 'war8', side: 1 });
   n('xwar7', 3, 'war', 2, 'Overkill', 'Damage beyond a monster\'s last breath CARRIES OVER to the next one.', { req: 'xwar3', side: 1 });
   n('war9', 3, 'war', 2, 'Heroic Saga', "The Hero's leadership aura is 50% stronger.");
+  n('xwar11', 3, 'war', 0, 'Stormhost', 'Storm Valkyrie damage x2.', { req: 'war7', side: 1 });
   n('prosi1', 3, 'pros', 0, 'Caravan Network', '+30% ALL gold.');
   n('pros8', 3, 'pros', 1, 'Trade Empire', '+40% ALL gold.');
   n('xpros3', 3, 'pros', 1, 'War Profiteers', 'Gold per kill +3% per Zone reached this run.', { req: 'pros8', side: 1 });
@@ -832,6 +890,7 @@ const PRESTIGE_TREE = (() => {
   n('xmys3', 3, 'mys', 1, 'Attuned Walls', 'Mana production +1% per Wall level.', { req: 'mys8', side: 1 });
   n('xmys7', 3, 'mys', 2, 'Witching Hour', 'Every DAWN grants a surge of Mana worth 120s of production.', { req: 'xmys3', side: 1 });
   n('mys9', 3, 'mys', 2, 'Lunar Covenant', 'Night item-drop bonus doubled AND Mana production +25%.');
+  n('xmys10', 3, 'mys', 0, 'Plague Covens', 'Plague Alchemist damage x2.', { req: 'mys7', side: 1 });
   n('ind7', 3, 'ind', 0, 'Industrial Mills', 'ALL production +25% (Gold, Wood, Stone, Mana).');
   n('ind8', 3, 'ind', 1, 'Conveyor Carts', 'Wood & Stone production +50%.');
   n('xind3', 3, 'ind', 1, 'Mule Trains', 'Wood & Stone production +5% per District owned.', { req: 'ind8', side: 1 });
@@ -858,6 +917,7 @@ const PRESTIGE_TREE = (() => {
   n('warg2', 4, 'war', 1, 'Golden Legions', 'Archer & Ballista damage x2.');
   n('xtow3', 4, 'war', 1, 'Resonant Blade', 'TOWER OF DOOM: every floor drops an item, and PERFECT hits deal x5 damage.', { req: 'xtow2', side: -1 });
   n('warg3', 4, 'war', 2, 'Champion of Gold', 'Click damage x2.', { req: ['warg2', 'xwar4'] });
+  n('xwar12', 4, 'war', 2, 'Cavalier Banners', 'Knight & Valkyrie damage +75%.', { req: 'warg2', side: 1 });
   n('prosg1', 4, 'pros', 0, 'Gold Standard', 'ALL gold x1.5.');
   n('xpros4', 4, 'pros', 0, 'Counting Houses', '+3% ALL gold per Royal Mint & Royal Bank owned (cap +150%).', { req: 'prosg1', side: 1 });
   n('xpros8', 4, 'pros', 1, 'Compound Interest', 'Your treasury earns 0.5% INTEREST per second — up to your city\'s gold production rate.', { req: 'xpros4', side: 1 });
@@ -873,6 +933,7 @@ const PRESTIGE_TREE = (() => {
   n('xmys4', 4, 'mys', 0, 'Scholarly Circle', 'Mana production +3% per Arcane Skill learned.', { req: 'mysg1', side: 1 });
   n('mysg2', 4, 'mys', 1, 'Sun Sigils', 'Day gold bonus another +100% stronger.');
   n('mysg3', 4, 'mys', 2, 'Arcane Bazaar', 'Arcane Skills cost another 50% less Mana.', { req: ['mysg2', 'xmys4'] });
+  n('xmys11', 4, 'mys', 1, 'Alchemy of War', 'Plague Alchemist damage x2.', { req: 'mysg2', side: 1 });
   n('indg1', 4, 'ind', 0, 'Golden Mills', 'Wood & Stone production +75%.');
   n('xind4', 4, 'ind', 0, 'Boomtowns', 'Each building\'s satellite growth tier grants it +10% production.', { req: 'indg1', side: 1 });
   n('xind7', 4, 'ind', 1, 'Blueprints', 'City planning perfected: building costs grow x1.14 per owned instead of x1.15.', { req: 'xind4', side: 1 });
@@ -935,6 +996,7 @@ const PRESTIGE_TREE = (() => {
   n('xwar6', 6, 'war', 0, 'Pantheon of War', '+10% ALL unit damage per unit type at level 100 or higher.', { req: 'wara1', side: 1 });
   n('wara2', 6, 'war', 1, 'Dragon Lords', 'Dragon damage x2.');
   n('wara3', 6, 'war', 2, 'Avatar of War', 'Clicks deal +25% of your idle DPS (stacks with Meteor Brand).', { req: ['wara2', 'xwar6'] });
+  n('xwar13', 6, 'war', 1, 'The New Legions', 'Knight, Plague & Valkyrie damage x2.', { req: 'wara2', side: 1 });
   n('prosa1', 6, 'pros', 0, 'Aether Economy', 'ALL gold x2.');
   n('xpros6', 6, 'pros', 0, 'Aether Bounties', 'Gold per kill x2.', { req: 'prosa1', side: 1 });
   n('prosa2', 6, 'pros', 1, 'Infinite Vaults', 'ALL gold x2.');
